@@ -14,9 +14,10 @@
   let enabled = localStorage.getItem(MUSIC_ENABLED_KEY) !== "0";
   let themeMode = localStorage.getItem(MUSIC_THEME_MODE_KEY) || "auto";
   let volume = Number(localStorage.getItem(MUSIC_VOLUME_KEY) || "0.025");
-  if (!Number.isFinite(volume) || volume <= 0) {
+  if (!Number.isFinite(volume)) {
     volume = 0.025;
   }
+  volume = Math.max(0, Math.min(0.08, volume));
 
   const THEMES = {
     home: {
@@ -531,6 +532,29 @@
     restartMusicWithTheme();
   }
 
+  function setVolume(nextVolume) {
+    const v = Math.max(0, Math.min(0.08, Number(nextVolume) || 0));
+    volume = v;
+    localStorage.setItem(MUSIC_VOLUME_KEY, String(v));
+    const volTag = document.getElementById("rgwMusicVolText");
+    if (volTag) {
+      volTag.textContent = "Vol " + Math.round((v / 0.08) * 100) + "%";
+    }
+  }
+
+  function skipTheme() {
+    if (themeMode !== "auto") {
+      restartMusicWithTheme();
+      return;
+    }
+    activeThemeId = resolveThemeId();
+    activeTheme = THEMES[activeThemeId] || THEMES.home;
+    step = 0;
+    phraseShift = 0;
+    bassShift = 0;
+    updateThemeLabel();
+  }
+
   function setEnabled(next) {
     enabled = !!next;
     localStorage.setItem(MUSIC_ENABLED_KEY, enabled ? "1" : "0");
@@ -551,22 +575,32 @@
   function injectUI() {
     const wrap = document.createElement("div");
     wrap.className = "rgw-music-wrap";
-    wrap.innerHTML = '<button id="rgwMusicBtn" type="button">Music: ON</button><select id="rgwMusicMode"></select><span id="rgwMusicTheme"></span>';
+    wrap.innerHTML =
+      '<button id="rgwMusicBtn" type="button">Music: ON</button>' +
+      '<select id="rgwMusicMode"></select>' +
+      '<button id="rgwMusicNext" type="button" title="Next theme">Next</button>' +
+      '<label class="rgw-music-vol"><input id="rgwMusicVol" type="range" min="0" max="0.08" step="0.002" /><span id="rgwMusicVolText">Vol</span></label>' +
+      '<span id="rgwMusicTheme"></span>';
 
     const style = document.createElement("style");
     style.textContent =
-      ".rgw-music-wrap{position:fixed;left:86px;top:10px;z-index:10001;display:flex;align-items:center;gap:8px}" +
+      ".rgw-music-wrap{position:fixed;left:86px;top:10px;z-index:10001;display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;border:1px solid rgba(163,229,255,.45);background:linear-gradient(135deg,rgba(8,31,49,.94),rgba(8,42,35,.9));box-shadow:0 12px 22px rgba(0,0,0,.34)}" +
       ".rgw-music-wrap button{border:1px solid rgba(174,234,255,.65);background:rgba(15,40,63,.94);color:#eef8ff;padding:6px 10px;border-radius:9px;font:700 12px Trebuchet MS,sans-serif;cursor:pointer}" +
       ".rgw-music-wrap select{border:1px solid rgba(174,234,255,.65);background:rgba(12,34,52,.95);color:#eef8ff;padding:5px 8px;border-radius:8px;font:700 12px Trebuchet MS,sans-serif}" +
       ".rgw-music-wrap button:hover{background:rgba(29,72,108,.94)}" +
+      ".rgw-music-wrap .rgw-music-vol{display:inline-flex;align-items:center;gap:5px;padding:2px 6px;border:1px solid rgba(163,225,255,.5);border-radius:8px;background:rgba(9,26,41,.9)}" +
+      ".rgw-music-wrap .rgw-music-vol input{width:90px}" +
+      ".rgw-music-wrap .rgw-music-vol span{color:#d7eeff;font:700 10px Trebuchet MS,sans-serif;min-width:44px;text-align:right}" +
       ".rgw-music-wrap span{color:#cfe9ff;font:700 11px Trebuchet MS,sans-serif;background:rgba(9,26,41,.9);border:1px solid rgba(163,225,255,.5);padding:4px 7px;border-radius:8px}" +
-      "@media (max-width: 980px){.rgw-music-wrap{left:74px;top:10px;gap:6px}.rgw-music-wrap span{display:none}}";
+      "@media (max-width: 980px){.rgw-music-wrap{left:74px;top:10px;gap:6px}.rgw-music-wrap span{display:none}.rgw-music-wrap .rgw-music-vol input{width:70px}}";
 
     document.head.appendChild(style);
     document.body.appendChild(wrap);
 
     const btn = document.getElementById("rgwMusicBtn");
     const mode = document.getElementById("rgwMusicMode");
+    const nextBtn = document.getElementById("rgwMusicNext");
+    const vol = document.getElementById("rgwMusicVol");
     const themeTag = document.getElementById("rgwMusicTheme");
 
     const keys = ["auto", "miniblox", "rain", "lounge", "minecraft", "forest", "ocean", "desert", "home", "shooting", "racing", "puzzle", "arcade", "realistic", "party", "rhythm", "stealth", "tycoon", "chill"];
@@ -579,13 +613,21 @@
     }
 
     mode.value = (themeMode && THEME_LABELS[themeMode]) ? themeMode : "auto";
+    vol.value = String(volume);
     updateButton();
     updateThemeLabel();
+    setVolume(volume);
     btn.addEventListener("click", function () {
       setEnabled(!enabled);
     });
     mode.addEventListener("change", function () {
       setThemeMode(mode.value);
+    });
+    nextBtn.addEventListener("click", function () {
+      skipTheme();
+    });
+    vol.addEventListener("input", function () {
+      setVolume(vol.value);
     });
   }
 

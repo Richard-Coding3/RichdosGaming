@@ -342,6 +342,28 @@
     return p === "http:" || p === "https:";
   }
 
+  function getPageThemeId() {
+    const path = (location.pathname || "").toLowerCase();
+    if (/page-1-shooting|\/games\/(zombie|bot-strike|laser-gauntlet|tank-blitz|urban-sniper)/i.test(path)) return "shooting";
+    if (/page-2-racing|\/games\/(turbo-street-racer|canyon-drift|drift-city-sim|bike-trial|city-parking-pro)/i.test(path)) return "racing";
+    if (/page-3-puzzle|\/games\/(memory-flip|maze-escape|number-ninja|word-sprint|block-builder|pattern-guard|brain-buzz)/i.test(path)) return "puzzle";
+    if (/page-4-arcade|\/games\/(quick-dodge|snake-rush|orbit-runner|color-rush|asteroid-miner|sky-hop|tower-commander)/i.test(path)) return "arcade";
+    if (/page-5-realistic|\/games\/(penalty-pro|farm-day)/i.test(path)) return "realistic";
+    if (/page-6-party|\/games\/(duel-arena|multiplayer-orb-rush|multiplayer-drift-duel)/i.test(path)) return "party";
+    if (/page-7-minecraft|\/games\/(voxel-builder|mine-crafter-survival|minecraft-parkour|minecraft-skyblock|minecraft-cave-raider|minecraft-village-defense|minecraft-crafting-quest|minecraft-nether-escape)/i.test(path)) return "minecraft";
+    if (/leaderboard|account|inventory|updates|help-center|messages/i.test(path)) return "hub";
+    return "home";
+  }
+
+  function applyPageThemeTag() {
+    try {
+      if (!document || !document.body) return;
+      document.body.setAttribute("data-rgw-theme", getPageThemeId());
+    } catch {
+      // ignore DOM issues
+    }
+  }
+
   function loadAccounts() {
     const map = safeJsonParse(localStorage.getItem(ACCOUNTS_KEY), {});
     const out = typeof map === "object" && map ? map : {};
@@ -664,6 +686,7 @@
     const role = String(account.role || "player").toLowerCase();
     let minPoints = 0;
     if (role === "helper") minPoints = 120;
+    if (role === "judge") minPoints = 180;
     if (role === "mod") minPoints = 260;
     if (role === "admin") minPoints = 420;
     if (role === "owner") minPoints = 620;
@@ -678,7 +701,7 @@
       account.role = "owner";
     } else {
       const current = String(account.role || "player").toLowerCase();
-      account.role = (current === "admin" || current === "helper" || current === "mod" || current === "player") ? current : "player";
+      account.role = (current === "admin" || current === "helper" || current === "mod" || current === "judge" || current === "player") ? current : "player";
     }
     applyRoleRankFloor(account);
     ensureProgression(account);
@@ -1005,7 +1028,7 @@
       local.role = "owner";
     } else {
       const remoteRole = String(remote.role || "player").toLowerCase();
-      local.role = ["admin", "helper", "mod"].includes(remoteRole) ? remoteRole : "player";
+      local.role = ["admin", "helper", "mod", "judge"].includes(remoteRole) ? remoteRole : "player";
     }
 
     ensureRole(local);
@@ -1542,7 +1565,7 @@
     if (!target) return { ok: false, message: "Target username required" };
 
     const role = String(roleValue || "player").toLowerCase();
-    if (!["player", "helper", "mod", "admin", "owner"].includes(role)) {
+    if (!["player", "helper", "judge", "mod", "admin", "owner"].includes(role)) {
       return { ok: false, message: "Invalid role" };
     }
 
@@ -1578,6 +1601,62 @@
     }
 
     return { ok: true, message: "Role updated" };
+  }
+
+  async function staffSetJudge(targetUsername, makeJudge, ownerPassword) {
+    const actor = getCurrentUsername();
+    const actorIsOwner = isOwnerUser(actor);
+    const actorIsHelperPlus = isHelperUser(actor);
+    if (!actorIsOwner && !actorIsHelperPlus) {
+      return { ok: false, message: "Helper+ required" };
+    }
+    if (actorIsOwner && !ownerPasswordValid(ownerPassword)) {
+      return { ok: false, message: "Invalid owner password" };
+    }
+
+    const target = sanitizeName(targetUsername || "");
+    if (!target) return { ok: false, message: "Target username required" };
+
+    const nextRole = makeJudge ? "judge" : "player";
+    const accounts = loadAccounts();
+    if (!accounts[target]) accounts[target] = createEmptyAccount(target);
+    const targetAccount = accounts[target];
+    const currentRole = String(targetAccount.role || "player").toLowerCase();
+
+    if (!actorIsOwner) {
+      if (target.toLowerCase() === "bob123meep") {
+        return { ok: false, message: "Cannot change owner role" };
+      }
+      if (["owner", "admin", "mod", "helper"].includes(currentRole) && target.toLowerCase() !== String(actor || "").toLowerCase()) {
+        return { ok: false, message: "Cannot change helper/mod/admin/owner roles" };
+      }
+    }
+
+    targetAccount.role = nextRole;
+    ensureRole(targetAccount);
+    targetAccount.lastSeen = nowIso();
+    accounts[target] = targetAccount;
+    saveAccounts(accounts);
+    syncAccountToLan(targetAccount);
+
+    if (isLanHttpMode()) {
+      try {
+        const url = new URL("/api/set-admin", location.origin);
+        url.searchParams.set("username", actor);
+        url.searchParams.set("password", String(ownerPassword || ""));
+        url.searchParams.set("target", target);
+        url.searchParams.set("role", nextRole);
+        const res = await fetch(url.toString(), { cache: "no-store" });
+        const data = await res.json().catch(function () { return { ok: false, error: "Invalid response" }; });
+        if (!res.ok || !data || !data.ok) {
+          return { ok: false, message: data && (data.error || data.message) ? (data.error || data.message) : "Failed to sync judge role to server" };
+        }
+      } catch {
+        return { ok: false, message: "Judge role changed locally but failed to sync to LAN server" };
+      }
+    }
+
+    return { ok: true, message: makeJudge ? "Judge granted" : "Judge removed" };
   }
 
   async function getModerationState() {
@@ -2495,6 +2574,42 @@
     return tag ? tag.style : "";
   }
 
+  function getTagLabel(tagId) {
+    const tag = TAG_SHOP.find(function (t) { return t.id === tagId; });
+    return tag ? tag.label : "";
+  }
+
+  function getRoleLabel(role) {
+    const r = String(role || "player").toLowerCase();
+    if (r === "owner") return "Owner";
+    if (r === "admin") return "Admin";
+    if (r === "mod") return "Mod";
+    if (r === "helper") return "Helper";
+    if (r === "judge") return "Judge";
+    return "Player";
+  }
+
+  function getPlayerTitles(username) {
+    const account = getAccount(username || getCurrentUsername());
+    if (!account) return [];
+
+    const out = [];
+    const role = String(account.role || "player").toLowerCase();
+    if (role !== "player") out.push(getRoleLabel(role));
+    out.push("Rank: " + rankFromPoints(account.rankPoints));
+
+    const streakRank = String(account.streakRank || "").trim();
+    if (streakRank) out.push(streakRank);
+
+    const equippedTag = String(account.equippedTag || "").trim();
+    if (equippedTag) {
+      const tagLabel = getTagLabel(equippedTag);
+      if (tagLabel) out.push(tagLabel);
+    }
+
+    return Array.from(new Set(out));
+  }
+
   async function getRooms() {
     if (!isLanHttpMode()) return readRoomsCache();
     try {
@@ -2797,11 +2912,19 @@
     const credits = account ? Math.max(0, Number(account.credits) || 0) : 0;
     const tokens = account ? Math.max(0, Number(account.tokens) || 0) : 0;
     const keys = account ? Math.max(0, Number(account.gameKeys) || 0) : 0;
-    const ownerBadge = isOwnerUser(username) ? ' <span class="rgw-owner-badge">OWNER</span>' : "";
-    const adminBadge = !ownerBadge && isAdminUser(username) ? ' <span class="rgw-admin-badge">ADMIN</span>' : "";
+    const titleBadges = getPlayerTitles(username).map(function (title) {
+      const txt = String(title || "").replace(/[&<>\"]/g, function (c) {
+        if (c === "&") return "&amp;";
+        if (c === "<") return "&lt;";
+        if (c === ">") return "&gt;";
+        return "&quot;";
+      });
+      return '<span class="rgw-title-pill">' + txt + '</span>';
+    }).join("");
     bar.className = "rgw-account-bar";
     bar.innerHTML =
-      '<span class="rgw-user"><span class="rgw-avatar">' + avatar + '</span> Player: <strong' + tagClass + '>' + username + '</strong>' + ownerBadge + adminBadge + '</span>' +
+      '<span class="rgw-user"><span class="rgw-avatar">' + avatar + '</span> Player: <strong' + tagClass + '>' + username + '</strong></span>' +
+      '<span class="rgw-titles">' + titleBadges + '</span>' +
       '<span class="rgw-res">Pts ' + rankPoints.toLocaleString() + '</span>' +
       '<span class="rgw-res">Cr ' + credits.toLocaleString() + '</span>' +
       '<span class="rgw-res">Tk ' + tokens.toLocaleString() + '</span>' +
@@ -2809,16 +2932,17 @@
       '<a href="' + (/\/games\//i.test(location.pathname || "") ? "../account.html" : "account.html") + '">Account</a>' +
       '<a href="' + (/\/games\//i.test(location.pathname || "") ? "../inventory.html" : "inventory.html") + '">Inventory</a>' +
       '<a href="' + (/\/games\//i.test(location.pathname || "") ? "../leaderboard.html" : "leaderboard.html") + '">Leaderboard</a>' +
+      '<a href="' + (/\/games\//i.test(location.pathname || "") ? "../weekly-competition.html" : "weekly-competition.html") + '">Weekly</a>' +
       '<button type="button" id="rgwSwitchBtn">Sign In / Switch</button>';
 
     const style = document.createElement("style");
     style.textContent =
       ".rgw-account-bar{position:fixed;top:10px;right:10px;z-index:9999;display:flex;gap:8px;align-items:center;padding:7px 11px;border-radius:12px;color:#eef8ff;font:700 12px 'Trebuchet MS','Segoe UI',sans-serif;border:1px solid rgba(174,233,255,.65);background:linear-gradient(135deg,rgba(8,26,42,.92),rgba(15,43,67,.92));box-shadow:0 10px 22px rgba(0,0,0,.34),0 0 0 1px rgba(255,255,255,.04) inset}" +
       ".rgw-account-bar .rgw-user strong{color:#aef2ff}" +
-      ".rgw-account-bar .rgw-avatar{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:999px;background:rgba(255,255,255,.1);margin-right:4px;font-size:13px}" +
+      ".rgw-account-bar .rgw-titles{display:inline-flex;gap:5px;flex-wrap:wrap;max-width:300px}" +
+      ".rgw-account-bar .rgw-title-pill{display:inline-flex;align-items:center;padding:1px 7px;border-radius:999px;border:1px solid rgba(173,232,255,.5);background:rgba(20,63,92,.62);color:#dcf8ff;font-size:10px;font-weight:900;letter-spacing:.03em}" +
+      ".rgw-account-bar .rgw-avatar{display:inline-flex;align-items:center;justify-content:center;width:23px;height:23px;border-radius:999px;background:linear-gradient(140deg,rgba(87,220,255,.95),rgba(81,236,170,.95));margin-right:4px;font-size:13px;color:#042131;border:1px solid rgba(189,240,255,.9);box-shadow:0 6px 14px rgba(0,0,0,.28)}" +
       ".rgw-account-bar .rgw-user strong.rgw-name-tagged{font-weight:900}" +
-      ".rgw-account-bar .rgw-owner-badge{margin-left:6px;display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;border:1px solid rgba(255,156,115,.78);background:linear-gradient(135deg,rgba(255,125,72,.97),rgba(255,196,131,.97));color:#2c1200;font-size:10px;font-weight:900;letter-spacing:.04em}" +
-      ".rgw-account-bar .rgw-admin-badge{margin-left:6px;display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;border:1px solid rgba(255,221,135,.68);background:linear-gradient(135deg,rgba(245,197,90,.95),rgba(255,235,163,.95));color:#3a2400;font-size:10px;font-weight:900;letter-spacing:.04em}" +
       ".rgw-account-bar .rgw-res{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;border:1px solid rgba(171,230,255,.45);background:rgba(21,66,98,.62);font-size:11px;line-height:1}" +
       ".rgw-account-bar a{color:#d5f6ff;text-decoration:none;border:1px solid rgba(194,236,255,.42);border-radius:7px;padding:3px 7px;background:rgba(22,65,98,.56)}" +
       ".rgw-account-bar a:hover{filter:brightness(1.08)}" +
@@ -3363,7 +3487,8 @@
       { n: 6, href: "leaderboard.html", key: "leaderboard.html" },
       { n: 7, href: "updates.html", key: "updates.html" },
       { n: 8, href: "ai-assistant.html", key: "ai-assistant.html" },
-      { n: 9, href: "help-center.html", key: "help-center.html" }
+      { n: 9, href: "help-center.html", key: "help-center.html" },
+      { n: 10, href: "weekly-competition.html", key: "weekly-competition.html" }
     ];
     const current = path.split("/").pop() || "index.html";
     const bar = document.createElement("nav");
@@ -3394,6 +3519,7 @@
     dock.innerHTML =
       '<a href="messages.html" title="Messages">Messages</a>' +
       '<a href="help-center.html" title="Help Center">Help</a>' +
+      '<a href="weekly-competition.html" title="Weekly Competition">Weekly</a>' +
       '<a href="updates.html" title="Updates">Updates</a>';
 
     const style = document.createElement("style");
@@ -3679,6 +3805,7 @@
     ownerSetPointsCredits,
     ownerLinkAccountEmail,
     ownerSetRole,
+    staffSetJudge,
     ownerResetPlayer,
     ownerResetLeaderboard,
     setWeeklyCompetition,
@@ -3693,6 +3820,8 @@
     getProfilePicIcon,
     equipTag,
     getAccount,
+    getRoleLabel,
+    getPlayerTitles,
     getRankTiers() {
       return RANK_TIERS.map(function (r) { return { min: r.min, max: r.max, name: r.name }; });
     },
@@ -3748,6 +3877,7 @@
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", function () {
+      applyPageThemeTag();
       injectGlobalLanguageSwitch();
       injectAccountBar();
       injectNotificationBell();
@@ -3760,6 +3890,7 @@
       maybeAttachHudTracking();
     });
   } else {
+    applyPageThemeTag();
     injectGlobalLanguageSwitch();
     injectAccountBar();
     injectNotificationBell();

@@ -26,6 +26,7 @@ Set-Location D:\simple-shooter
 
 4. Everyone should use a different player name.
 5. Open `Leaderboard` from the site menu to see shared rankings.
+6. Open `Weekly Competition` to view this week's event details shared from the server.
 
 ## Important: Windows Firewall step
 If other devices cannot connect, add the firewall allow rule once.
@@ -52,6 +53,12 @@ New-NetFirewallRule -DisplayName "Richdos Gaming LAN 5501" -Direction Inbound -A
 - Direct file launch is local-only and does not share leaderboard across devices.
 - Shared leaderboard works when everyone is using the LAN URL from the same running server.
 - `run-lan-server.ps1` serves the folder where the script is located, so it is path-portable.
+
+## Roles, Titles, and Weekly Competition
+- Player titles are shown as stacked labels (role, rank, streak/tag) on the account bar and leaderboard.
+- Owner can set roles in Account -> Owner Controls -> Set Role.
+- Helper+ can grant/remove the `Judge` role in Account -> Staff Admin Panel.
+- Weekly competition is published from Owner Controls and shown on `weekly-competition.html`.
 
 ## Finish Everything In One Click
 If you want to complete all remaining setup checks quickly:

@@ -17,7 +17,7 @@
 
     <section class="about">
       <h2>Global Rankings</h2>
-      <p><a href="index.html">Home</a> | <a href="account.html">Account</a> | <a href="shop.html">Shop</a> | <a href="streak.html">🔥 Streak</a></p>
+      <p><a href="index.html">Home</a> | <a href="account.html">Account</a> | <a href="shop.html">Shop</a> | <a href="streak.html">🔥 Streak</a> | <a href="weekly-competition.html">Weekly Competition</a></p>
       <p id="modeNote">Mode: loading...</p>
 
       <div class="glass-strip" role="group" aria-label="Leaderboard controls">
@@ -83,6 +83,15 @@
 
     function fmt(v) {
       return Number(v || 0).toLocaleString();
+    }
+
+    function esc(text) {
+      return String(text || '').replace(/[&<>\"]/g, c => {
+        if (c === '&') return '&amp;';
+        if (c === '<') return '&lt;';
+        if (c === '>') return '&gt;';
+        return '&quot;';
+      });
     }
 
     function isPrivilegedPlayer(p) {
@@ -190,11 +199,12 @@
         const me = current && p.username === current;
         const rankLabel = medals[i] ? `<span class="rank-medal">${medals[i]}</span>${rank}` : String(rank);
         const rowClass = `${me ? 'row-me' : ''} ${i < 3 ? 'row-top' : ''}`.trim();
-        const isOwner = RGW.isOwnerUser(p.username || '');
-        const isAdmin = RGW.isAdminUser(p.username || '');
-        const roleCell = isOwner
-          ? '<strong>🔥 Owner</strong>'
-          : (isAdmin ? '<strong>👑 Admin</strong>' : 'Player');
+        const roleCell = `<strong>${esc(RGW.getRoleLabel(p.role || 'player'))}</strong>`;
+        const titleList = RGW.getPlayerTitles(p.username || '');
+        const titleHtml = Array.isArray(titleList) && titleList.length
+          ? `<div class="row-titles">${titleList.map(t => `<span class="power-role-pill power-role-none">${esc(t)}</span>`).join('')}</div>`
+          : '';
+        const avatar = esc(RGW.getProfilePicIcon(p.profilePic || ''));
         const powerRole = powerRoleMap.get(String(p.username || ''));
         const powerRoleCell = powerRole
           ? `<span class="power-role-pill ${powerRole.cls}">${powerRole.name}</span>`
@@ -203,7 +213,7 @@
         const tier = p.rankName || RGW.rankFromPoints(rankPoints);
         const credits = asNum(p.credits);
         const level = asNum(p.level) || RGW.levelFromPoints(rankPoints);
-        return `<tr class="${rowClass}"><td class="rank">${rankLabel}</td><td>${p.username || 'Unknown'}</td><td>${roleCell}</td><td>${powerRoleCell}</td><td>${tier}</td><td>${fmt(rankPoints)}</td><td>${fmt(credits)}</td><td>${fmt(level)}</td><td>${fmt(asNum(p.totalPlays))}</td><td>${fmt(asNum(p.totalScore))}</td><td>${fmt(asNum(p.bestScore))}</td></tr>`;
+        return `<tr class="${rowClass}"><td class="rank">${rankLabel}</td><td><span class="player-cell"><span class="player-avatar">${avatar}</span>${esc(p.username || 'Unknown')}</span>${titleHtml}</td><td>${roleCell}</td><td>${powerRoleCell}</td><td>${tier}</td><td>${fmt(rankPoints)}</td><td>${fmt(credits)}</td><td>${fmt(level)}</td><td>${fmt(asNum(p.totalPlays))}</td><td>${fmt(asNum(p.totalScore))}</td><td>${fmt(asNum(p.bestScore))}</td></tr>`;
       }).join('');
     }
 

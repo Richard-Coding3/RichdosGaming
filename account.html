@@ -65,8 +65,19 @@
       </div>
       <p id="authStatus" class="status-line"></p>
       <p id="linkedAuthState" class="status-line"></p>
-      <p><a id="linkHome" href="index.html">Home</a> | <a id="linkShop" href="shop.html">Shop</a> | <a id="linkStreak" href="streak.html">🔥 Streak</a> | <a id="linkBoard" href="leaderboard.html">Open Leaderboard</a></p>
+      <p><a id="linkHome" href="index.html">Home</a> | <a id="linkShop" href="shop.html">Shop</a> | <a id="linkStreak" href="streak.html">🔥 Streak</a> | <a id="linkBoard" href="leaderboard.html">Open Leaderboard</a> | <a href="weekly-competition.html">Weekly Competition</a></p>
       <ul id="topGames" class="inline-list"></ul>
+    </section>
+
+    <section class="about">
+      <h2>Profile Avatar</h2>
+      <div class="profile-hero">
+        <div id="profileHeroAvatar" class="profile-hero-avatar">🙂</div>
+        <div class="profile-hero-meta">
+          <h3 id="profileHeroName">Player</h3>
+          <p id="profileHeroMeta">Role and titles will show here.</p>
+        </div>
+      </div>
     </section>
 
     <section class="cards" aria-label="Account Stats">
@@ -168,6 +179,7 @@
           <select id="ownerSetRole" class="select">
             <option value="player">Role: Player</option>
             <option value="helper">Role: Helper</option>
+            <option value="judge">Role: Judge</option>
             <option value="mod">Role: Mod</option>
             <option value="admin">Role: Admin</option>
             <option value="owner">Role: Owner</option>
@@ -260,6 +272,11 @@
           <input id="adminGrantTokens" class="input" type="number" min="0" step="1" placeholder="+Tokens" />
           <input id="adminGrantKeys" class="input" type="number" min="0" step="1" placeholder="+Keys" />
           <button id="adminGrantBtn" class="btn" type="button">Grant To Player</button>
+        </div>
+        <div class="glass-strip">
+          <input id="judgeTarget" class="input" type="text" maxlength="24" placeholder="Judge target" />
+          <button id="judgeGrantBtn" class="btn" type="button">Grant Judge</button>
+          <button id="judgeRemoveBtn" class="btn" type="button">Remove Judge</button>
         </div>
         <p id="modStatus" class="status-line"></p>
         <h3>Player IP Map (Owner/Admin/Mod)</h3>
@@ -483,6 +500,13 @@
           if (el) el.disabled = !canGrant;
         });
 
+      const canManageJudge = isOwner || isHelper;
+      ['judgeTarget', 'judgeGrantBtn', 'judgeRemoveBtn']
+        .forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.disabled = !canManageJudge;
+        });
+
       const data = await RGW.getModerationState();
       const list = document.getElementById('modBanList');
       const ipList = document.getElementById('modIpList');
@@ -613,9 +637,7 @@
       document.getElementById('totalPlays').textContent = fmt(user ? user.totalPlays : 0);
       document.getElementById('totalScore').textContent = fmt(user ? user.totalScore : 0);
       document.getElementById('bestScore').textContent = fmt(user ? user.bestScore : 0);
-      document.getElementById('role').textContent = isOwner
-        ? t('roleOwner')
-        : (isAdmin ? t('roleAdmin') : (isMod ? t('roleMod') : (isHelper ? t('roleHelper') : t('rolePlayer'))));
+      document.getElementById('role').textContent = RGW.getRoleLabel(user ? user.role : 'player');
       const points = user ? (Number(user.rankPoints) || 0) : 0;
       const rank = user ? RGW.rankFromPoints(points) : 'Dirt';
       const level = user ? (Number(user.level) || RGW.levelFromPoints(points)) : 1;
@@ -628,6 +650,9 @@
       document.getElementById('credits').textContent = `${fmt(credits)} ${t('credits')}`;
       document.getElementById('tokens').textContent = `${fmt(tokens)} tokens`;
       document.getElementById('gameKeys').textContent = `${fmt(keys)} keys`;
+      document.getElementById('profileHeroAvatar').textContent = RGW.getProfilePicIcon(user ? user.profilePic : '');
+      document.getElementById('profileHeroName').textContent = username || 'Player';
+      document.getElementById('profileHeroMeta').textContent = `${RGW.getRoleLabel(user ? user.role : 'player')} | ${RGW.getPlayerTitles(username).join(' | ')}`;
 
       const toNext = 100;
       const inLevel = points % 100;
@@ -889,6 +914,22 @@
       if (result.ok) {
         await renderModeration();
       }
+    });
+
+    document.getElementById('judgeGrantBtn').addEventListener('click', async () => {
+      const target = document.getElementById('judgeTarget').value.trim();
+      const pass = document.getElementById('ownerSetPass').value;
+      const result = await RGW.staffSetJudge(target, true, pass);
+      document.getElementById('modStatus').textContent = result.message || '';
+      if (result.ok) await loadCurrent();
+    });
+
+    document.getElementById('judgeRemoveBtn').addEventListener('click', async () => {
+      const target = document.getElementById('judgeTarget').value.trim();
+      const pass = document.getElementById('ownerSetPass').value;
+      const result = await RGW.staffSetJudge(target, false, pass);
+      document.getElementById('modStatus').textContent = result.message || '';
+      if (result.ok) await loadCurrent();
     });
 
     document.getElementById('ownerResetBoardBtn').addEventListener('click', async () => {
