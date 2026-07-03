@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="../graphics.css" />
+  <title>Nightfall Breach</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: radial-gradient(circle at 50% 10%, #2a2c31, #101317 64%, #090b0e 100%); color: #f4f8ff; font-family: "Trebuchet MS", "Segoe UI", sans-serif; }
+    .shell { width: min(96vw, 900px); text-align: center; }
+    .top { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+    .top a, .top button { text-decoration: none; border: 1px solid rgba(215, 230, 255, 0.54); border-radius: 10px; padding: 8px 10px; background: rgba(24, 27, 32, 0.86); color: #f1f6ff; font: 800 13px "Trebuchet MS", sans-serif; cursor: pointer; }
+    canvas { display: block; margin-inline: auto; width: min(96vw, 900px); height: min(58vw, 520px); max-height: 78vh; border-radius: 14px; border: 1px solid rgba(198, 220, 255, 0.46); background: radial-gradient(circle at 50% 24%, #2f3338, #12161b 72%, #090b0e 100%); }
+    #hud { margin: 10px auto 0; width: min(96vw, 900px); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; text-align: left; }
+    .pill { border: 1px solid rgba(197, 220, 255, 0.38); border-radius: 10px; background: rgba(19, 23, 28, 0.84); padding: 8px 10px; font-size: 13px; }
+    #status { margin-top: 10px; min-height: 1.2rem; color: #bfffdc; font-weight: 700; }
+    @media (max-width: 700px) { #hud { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="top">
+      <a href="../index.html">Home</a>
+      <a href="../page-5-realistic.html">Realistic Page</a>
+      <button id="newBtn" type="button">New Mission</button>
+    </div>
+    <h1>Nightfall Breach</h1>
+    <p>WASD to move. Stay out of guard cones. Grab data crates for high score and extraction bonus.</p>
+    <canvas id="game" width="900" height="520"></canvas>
+    <div id="hud">
+      <div class="pill" id="scoreBox">Score: 0</div>
+      <div class="pill" id="lootBox">Data Crates: 0</div>
+      <div class="pill" id="timeBox">Time Left: 90</div>
+      <div class="pill" id="alertBox">Alert: LOW</div>
+    </div>
+    <div id="status"></div>
+  </div>
+
+  <script src="../player-system.js"></script>
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const scoreBox = document.getElementById('scoreBox');
+    const lootBox = document.getElementById('lootBox');
+    const timeBox = document.getElementById('timeBox');
+    const alertBox = document.getElementById('alertBox');
+    const statusEl = document.getElementById('status');
+
+    const keys = {};
+    const walls = [];
+    const guards = [];
+    const loot = [];
+
+    const p = { x: 70, y: 70, r: 10, speed: 2.4 };
+
+    let score = 0;
+    let crates = 0;
+    let timeLeft = 90;
+    let alarm = 0;
+    let over = false;
+    let submitted = false;
+
+    function reset() {
+      p.x = 70; p.y = 70;
+      score = 0; crates = 0; timeLeft = 90; alarm = 0; over = false; submitted = false;
+      walls.length = 0; guards.length = 0; loot.length = 0;
+      statusEl.textContent = '';
+
+      walls.push({ x: 150, y: 40, w: 18, h: 300 });
+      walls.push({ x: 280, y: 180, w: 18, h: 280 });
+      walls.push({ x: 420, y: 40, w: 18, h: 280 });
+      walls.push({ x: 560, y: 180, w: 18, h: 280 });
+      walls.push({ x: 700, y: 40, w: 18, h: 280 });
+      walls.push({ x: 40, y: 360, w: 760, h: 18 });
+
+      guards.push({ x: 230, y: 92, dir: 1.1, turn: 0.012, range: 170, cone: 0.62, speed: 1.1 });
+      guards.push({ x: 505, y: 300, dir: 3.4, turn: -0.01, range: 190, cone: 0.58, speed: 1.05 });
+      guards.push({ x: 760, y: 120, dir: 2.2, turn: 0.013, range: 150, cone: 0.65, speed: 0.9 });
+
+      for (let i = 0; i < 7; i += 1) {
+        loot.push({ x: 90 + Math.random() * 730, y: 70 + Math.random() * 250, active: true });
+      }
+      updateHud();
+    }
+
+    function submitOnce() {
+      if (submitted) return;
+      submitted = true;
+      try { if (window.RGW && typeof RGW.submitScore === 'function') RGW.submitScore('nightfall-breach', Math.floor(score)); } catch {}
+    }
+
+    function segDist(ax, ay, bx, by, px, py) {
+      const vx = bx - ax, vy = by - ay;
+      const wx = px - ax, wy = py - ay;
+      const c1 = vx * wx + vy * wy;
+      if (c1 <= 0) return Math.hypot(px - ax, py - ay);
+      const c2 = vx * vx + vy * vy;
+      if (c2 <= c1) return Math.hypot(px - bx, py - by);
+      const b = c1 / c2;
+      const qx = ax + b * vx;
+      const qy = ay + b * vy;
+      return Math.hypot(px - qx, py - qy);
+    }
+
+    function blocked(a, b) {
+      for (const w of walls) {
+        const cx = Math.max(w.x, Math.min((a.x + b.x) / 2, w.x + w.w));
+        const cy = Math.max(w.y, Math.min((a.y + b.y) / 2, w.y + w.h));
+        if (segDist(a.x, a.y, b.x, b.y, cx, cy) < 10) return true;
+      }
+      return false;
+    }
+
+    function collidesWall(x, y, r) {
+      for (const w of walls) {
+        const nx = Math.max(w.x, Math.min(x, w.x + w.w));
+        const ny = Math.max(w.y, Math.min(y, w.y + w.h));
+        const dx = x - nx, dy = y - ny;
+        if (dx * dx + dy * dy < r * r) return true;
+      }
+      return false;
+    }
+
+    function updateHud() {
+      scoreBox.textContent = 'Score: ' + Math.floor(score);
+      lootBox.textContent = 'Data Crates: ' + crates;
+      timeBox.textContent = 'Time Left: ' + Math.max(0, Math.floor(timeLeft));
+      alertBox.textContent = 'Alert: ' + (alarm < 20 ? 'LOW' : (alarm < 50 ? 'MED' : 'HIGH'));
+    }
+
+    function update() {
+      if (over) return;
+
+      let mx = 0, my = 0;
+      if (keys.w || keys.arrowup) my -= 1;
+      if (keys.s || keys.arrowdown) my += 1;
+      if (keys.a || keys.arrowleft) mx -= 1;
+      if (keys.d || keys.arrowright) mx += 1;
+      if (mx || my) {
+        const len = Math.max(1, Math.hypot(mx, my));
+        const nx = p.x + (mx / len) * p.speed;
+        const ny = p.y + (my / len) * p.speed;
+        if (!collidesWall(nx, ny, p.r)) {
+          p.x = Math.max(p.r, Math.min(canvas.width - p.r, nx));
+          p.y = Math.max(p.r, Math.min(canvas.height - p.r, ny));
+        }
+      }
+
+      for (const g of guards) {
+        g.dir += g.turn;
+        g.x += Math.cos(g.dir) * g.speed;
+        g.y += Math.sin(g.dir) * g.speed;
+        if (g.x < 50 || g.x > canvas.width - 50) g.dir = Math.PI - g.dir;
+        if (g.y < 50 || g.y > canvas.height - 50) g.dir = -g.dir;
+      }
+
+      let seen = false;
+      for (const g of guards) {
+        const dx = p.x - g.x;
+        const dy = p.y - g.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist <= g.range) {
+          const angleTo = Math.atan2(dy, dx);
+          let da = angleTo - g.dir;
+          while (da > Math.PI) da -= Math.PI * 2;
+          while (da < -Math.PI) da += Math.PI * 2;
+          if (Math.abs(da) < g.cone && !blocked({ x: g.x, y: g.y }, { x: p.x, y: p.y })) {
+            seen = true;
+          }
+        }
+      }
+
+      if (seen) {
+        alarm = Math.min(100, alarm + 1.4);
+        score = Math.max(0, score - 0.5);
+      } else {
+        alarm = Math.max(0, alarm - 0.7);
+        score += 0.35;
+      }
+
+      for (const it of loot) {
+        if (!it.active) continue;
+        const d = Math.hypot(p.x - it.x, p.y - it.y);
+        if (d < 16) {
+          it.active = false;
+          crates += 1;
+          score += 65;
+        }
+      }
+
+      timeLeft -= 1 / 60;
+      if (alarm >= 100) {
+        over = true;
+        submitOnce();
+        statusEl.textContent = 'Detected! Mission failed. Final score: ' + Math.floor(score) + '.';
+      }
+      if (timeLeft <= 0) {
+        over = true;
+        score += crates * 120;
+        submitOnce();
+        statusEl.textContent = 'Extraction complete. Final score: ' + Math.floor(score) + ' (crates bonus included).';
+      }
+
+      updateHud();
+    }
+
+    function drawGuardCone(g) {
+      ctx.beginPath();
+      ctx.moveTo(g.x, g.y);
+      ctx.arc(g.x, g.y, g.range, g.dir - g.cone, g.dir + g.cone);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(255, 125, 125, 0.16)';
+      ctx.fill();
+    }
+
+    function draw() {
+      ctx.fillStyle = '#0f1318';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#222833';
+      for (let y = 0; y < canvas.height; y += 36) {
+        for (let x = 0; x < canvas.width; x += 36) {
+          if (((x + y) / 36) % 2 === 0) ctx.fillRect(x, y, 36, 36);
+        }
+      }
+
+      for (const w of walls) {
+        ctx.fillStyle = '#3a4454';
+        ctx.fillRect(w.x, w.y, w.w, w.h);
+      }
+
+      for (const g of guards) drawGuardCone(g);
+
+      for (const it of loot) {
+        if (!it.active) continue;
+        ctx.fillStyle = '#8fffd0';
+        ctx.fillRect(it.x - 6, it.y - 6, 12, 12);
+      }
+
+      for (const g of guards) {
+        ctx.fillStyle = '#ff9f9f';
+        ctx.beginPath();
+        ctx.arc(g.x, g.y, 9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = '#b1d8ff';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#183042';
+      ctx.fillRect(p.x - 5, p.y - 2, 10, 4);
+    }
+
+    function loop() { update(); draw(); requestAnimationFrame(loop); }
+
+    addEventListener('keydown', (e) => { keys[e.key.toLowerCase()] = true; });
+    addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+
+    document.getElementById('newBtn').addEventListener('click', reset);
+
+    try { if (window.RGW && typeof RGW.startGame === 'function') RGW.startGame('nightfall-breach'); } catch {}
+
+    reset();
+    loop();
+  </script>
+  <script src="../music-system.js"></script>
+</body>
+</html>

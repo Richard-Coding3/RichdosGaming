@@ -143,11 +143,11 @@ function Merge-SharedAccount([hashtable]$Map, [string]$Username, [hashtable]$Q) 
     $currentRole = [string]$existing.role
     if ([string]::IsNullOrWhiteSpace($currentRole)) {
       $nextRole = ([string]$incomingRole).ToLowerInvariant()
-      if ($nextRole -notin @('player', 'helper', 'mod', 'admin')) { $nextRole = 'player' }
+      if ($nextRole -notin @('player', 'helper', 'judge', 'mod', 'admin')) { $nextRole = 'player' }
       $existing.role = $nextRole
     } else {
       $currentRole = $currentRole.ToLowerInvariant()
-      if ($currentRole -notin @('player', 'helper', 'mod', 'admin', 'owner')) {
+      if ($currentRole -notin @('player', 'helper', 'judge', 'mod', 'admin', 'owner')) {
         $existing.role = 'player'
       }
     }
@@ -274,6 +274,77 @@ function Get-Room-Scores([string]$RoomCode, [string]$GameId) {
   return @{ ok = $true; scores = $items }
 }
 
+function Set-Room-Game([string]$RoomCode, [string]$GameId, [string]$Username) {
+  $room = ([string]$RoomCode).Trim().ToUpperInvariant()
+  $game = ([string]$GameId).Trim().ToLowerInvariant()
+  $user = Sanitize-Username $Username
+  if ([string]::IsNullOrWhiteSpace($room) -or [string]::IsNullOrWhiteSpace($game) -or [string]::IsNullOrWhiteSpace($user)) {
+    return @{ ok = $false; error = 'room, game, username required' }
+  }
+  if ($game.Length -gt 32) { $game = $game.Substring(0, 32) }
+
+  $rooms = Get-RoomsList
+  $found = $null
+  foreach ($r in $rooms) {
+    if ([string]$r.code -eq $room) { $found = $r; break }
+  }
+  if (-not $found) { return @{ ok = $false; error = 'room not found' } }
+  if (-not $found.members -or (@($found.members) -notcontains $user)) {
+    return @{ ok = $false; error = 'user not in room' }
+  }
+
+  $found.game = $game
+  $found.updatedAt = (Get-Date).ToString('o')
+  Save-RoomsList -Rooms $rooms
+  return @{ ok = $true; room = $found }
+}
+
+function Kick-Room-Player([string]$RoomCode, [string]$TargetUsername, [string]$RequesterUsername) {
+  $room = ([string]$RoomCode).Trim().ToUpperInvariant()
+  $target = Sanitize-Username $TargetUsername
+  $requester = Sanitize-Username $RequesterUsername
+  if ([string]::IsNullOrWhiteSpace($room) -or [string]::IsNullOrWhiteSpace($target) -or [string]::IsNullOrWhiteSpace($requester)) {
+    return @{ ok = $false; error = 'room, target, username required' }
+  }
+
+  $rooms = Get-RoomsList
+  $found = $null
+  foreach ($r in $rooms) {
+    if ([string]$r.code -eq $room) { $found = $r; break }
+  }
+  if (-not $found) { return @{ ok = $false; error = 'room not found' } }
+
+  $members = @($found.members)
+  if ($members -notcontains $requester) { return @{ ok = $false; error = 'requester not in room' } }
+  if ($members -notcontains $target) { return @{ ok = $false; error = 'target not in room' } }
+
+  $nextMembers = @()
+  foreach ($m in $members) {
+    if ([string]$m -ne $target) { $nextMembers += $m }
+  }
+  $found.members = $nextMembers
+
+  if ($found.scores) {
+    if ($found.scores.PSObject -and $found.scores.PSObject.Properties) {
+      foreach ($gp in $found.scores.PSObject.Properties) {
+        $gs = $found.scores.($gp.Name)
+        if ($gs -and $gs.PSObject -and $gs.PSObject.Properties) {
+          foreach ($sp in @($gs.PSObject.Properties)) {
+            if ([string]$sp.Name -eq $target) {
+              $gs.PSObject.Properties.Remove($sp.Name)
+            }
+          }
+          $found.scores.($gp.Name) = $gs
+        }
+      }
+    }
+  }
+
+  $found.updatedAt = (Get-Date).ToString('o')
+  Save-RoomsList -Rooms $rooms
+  return @{ ok = $true; room = $found }
+}
+
 function Get-WeeklyComp {
   if (-not (Test-Path $sharedWeeklyCompPath)) { return @{} }
   try {
@@ -366,7 +437,7 @@ function Is-Staff([string]$Username, [hashtable]$LeaderboardMap) {
   $acc = $LeaderboardMap[$u]
   if (-not $acc) { return $false }
   $role = [string]$acc.role
-  return $role -ieq 'helper' -or $role -ieq 'mod' -or $role -ieq 'admin' -or $role -ieq 'owner'
+  return $role -ieq 'helper' -or $role -ieq 'judge' -or $role -ieq 'mod' -or $role -ieq 'admin' -or $role -ieq 'owner'
 }
 
 function Is-BannedIp([string]$Ip) {
@@ -648,6 +719,34 @@ while ($true) {
         continue
       }
 
+      if ($pathNoQuery -eq '/api/room-set-game') {
+        $uri = [Uri]("http://localhost$rawPath")
+        $q = Parse-QueryString $uri.Query
+        $result = Set-Room-Game -RoomCode ([string]$q['room']) -GameId ([string]$q['game']) -Username ([string]$q['username'])
+        if (-not $result.ok) {
+          $body = [Text.Encoding]::UTF8.GetBytes(($result | ConvertTo-Json -Depth 8))
+          Write-HttpResponse -Stream $stream -StatusCode 400 -StatusText 'Bad Request' -ContentType 'application/json; charset=utf-8' -Body $body -HeadOnly $headOnly
+          continue
+        }
+        $body = [Text.Encoding]::UTF8.GetBytes(($result | ConvertTo-Json -Depth 8))
+        Write-HttpResponse -Stream $stream -StatusCode 200 -StatusText 'OK' -ContentType 'application/json; charset=utf-8' -Body $body -HeadOnly $headOnly
+        continue
+      }
+
+      if ($pathNoQuery -eq '/api/room-kick') {
+        $uri = [Uri]("http://localhost$rawPath")
+        $q = Parse-QueryString $uri.Query
+        $result = Kick-Room-Player -RoomCode ([string]$q['room']) -TargetUsername ([string]$q['target']) -RequesterUsername ([string]$q['username'])
+        if (-not $result.ok) {
+          $body = [Text.Encoding]::UTF8.GetBytes(($result | ConvertTo-Json -Depth 8))
+          Write-HttpResponse -Stream $stream -StatusCode 400 -StatusText 'Bad Request' -ContentType 'application/json; charset=utf-8' -Body $body -HeadOnly $headOnly
+          continue
+        }
+        $body = [Text.Encoding]::UTF8.GetBytes(($result | ConvertTo-Json -Depth 8))
+        Write-HttpResponse -Stream $stream -StatusCode 200 -StatusText 'OK' -ContentType 'application/json; charset=utf-8' -Body $body -HeadOnly $headOnly
+        continue
+      }
+
       if ($pathNoQuery -eq '/api/weekly-comp') {
         $comp = Get-WeeklyComp
         $json = @{ competition = $comp } | ConvertTo-Json -Depth 8
@@ -712,15 +811,9 @@ while ($true) {
         $target = [string]$q['target']
         $reason = [string]$q['reason']
         $hours = Get-SafeInt $q['hours']
-        $password = [string]$q['password']
         $map = Get-SharedLeaderboardMap
         if (-not (Is-Moderator -Username $requester -LeaderboardMap $map)) {
           $body = [Text.Encoding]::UTF8.GetBytes('{"ok":false,"error":"moderator required"}')
-          Write-HttpResponse -Stream $stream -StatusCode 403 -StatusText 'Forbidden' -ContentType 'application/json; charset=utf-8' -Body $body -HeadOnly $headOnly
-          continue
-        }
-        if ((Sanitize-Username $requester) -ieq $ownerName -and $password -ne $ownerPassword) {
-          $body = [Text.Encoding]::UTF8.GetBytes('{"ok":false,"error":"owner password required"}')
           Write-HttpResponse -Stream $stream -StatusCode 403 -StatusText 'Forbidden' -ContentType 'application/json; charset=utf-8' -Body $body -HeadOnly $headOnly
           continue
         }
@@ -746,15 +839,9 @@ while ($true) {
         $q = Parse-QueryString $uri.Query
         $requester = [string]$q['username']
         $ip = [string]$q['ip']
-        $password = [string]$q['password']
         $map = Get-SharedLeaderboardMap
         if (-not (Is-Moderator -Username $requester -LeaderboardMap $map)) {
           $body = [Text.Encoding]::UTF8.GetBytes('{"ok":false,"error":"moderator required"}')
-          Write-HttpResponse -Stream $stream -StatusCode 403 -StatusText 'Forbidden' -ContentType 'application/json; charset=utf-8' -Body $body -HeadOnly $headOnly
-          continue
-        }
-        if ((Sanitize-Username $requester) -ieq $ownerName -and $password -ne $ownerPassword) {
-          $body = [Text.Encoding]::UTF8.GetBytes('{"ok":false,"error":"owner password required"}')
           Write-HttpResponse -Stream $stream -StatusCode 403 -StatusText 'Forbidden' -ContentType 'application/json; charset=utf-8' -Body $body -HeadOnly $headOnly
           continue
         }
@@ -771,25 +858,55 @@ while ($true) {
         $p = [string]$q['password']
         $target = Sanitize-Username ([string]$q['target'])
         $role = ([string]$q['role']).ToLowerInvariant()
-        if ($u -ne $ownerName -or $p -ne $ownerPassword) {
-          $body = [Text.Encoding]::UTF8.GetBytes('{"ok":false,"error":"owner auth failed"}')
-          Write-HttpResponse -Stream $stream -StatusCode 403 -StatusText 'Forbidden' -ContentType 'application/json; charset=utf-8' -Body $body -HeadOnly $headOnly
-          continue
-        }
         if ([string]::IsNullOrWhiteSpace($target)) {
           $body = [Text.Encoding]::UTF8.GetBytes('{"ok":false,"error":"target required"}')
           Write-HttpResponse -Stream $stream -StatusCode 400 -StatusText 'Bad Request' -ContentType 'application/json; charset=utf-8' -Body $body -HeadOnly $headOnly
           continue
         }
-        if ($target -ieq $ownerName) { $role = 'owner' }
-        if ($target -ine $ownerName -and $role -eq 'owner') {
-          $body = [Text.Encoding]::UTF8.GetBytes('{"ok":false,"error":"only Bob123meep can be owner"}')
-          Write-HttpResponse -Stream $stream -StatusCode 400 -StatusText 'Bad Request' -ContentType 'application/json; charset=utf-8' -Body $body -HeadOnly $headOnly
+        $map = Get-SharedLeaderboardMap
+        $isOwnerActor = ($u -ieq $ownerName)
+        $isStaffActor = (Is-Staff -Username $u -LeaderboardMap $map)
+        if (-not $isStaffActor) {
+          $body = [Text.Encoding]::UTF8.GetBytes('{"ok":false,"error":"staff role required"}')
+          Write-HttpResponse -Stream $stream -StatusCode 403 -StatusText 'Forbidden' -ContentType 'application/json; charset=utf-8' -Body $body -HeadOnly $headOnly
           continue
         }
-        if ($role -notin @('player','helper','mod','admin','owner')) { $role = 'player' }
+        if ($isOwnerActor -and $p -ne $ownerPassword) {
+          $body = [Text.Encoding]::UTF8.GetBytes('{"ok":false,"error":"owner auth failed"}')
+          Write-HttpResponse -Stream $stream -StatusCode 403 -StatusText 'Forbidden' -ContentType 'application/json; charset=utf-8' -Body $body -HeadOnly $headOnly
+          continue
+        }
 
-        $map = Get-SharedLeaderboardMap
+        if ($isOwnerActor) {
+          if ($target -ieq $ownerName) { $role = 'owner' }
+          if ($target -ine $ownerName -and $role -eq 'owner') {
+            $body = [Text.Encoding]::UTF8.GetBytes('{"ok":false,"error":"only Bob123meep can be owner"}')
+            Write-HttpResponse -Stream $stream -StatusCode 400 -StatusText 'Bad Request' -ContentType 'application/json; charset=utf-8' -Body $body -HeadOnly $headOnly
+            continue
+          }
+          if ($role -notin @('player','helper','judge','mod','admin','owner')) { $role = 'player' }
+        } else {
+          if ($role -notin @('player','judge')) {
+            $body = [Text.Encoding]::UTF8.GetBytes('{"ok":false,"error":"helpers/admins can only set judge/player"}')
+            Write-HttpResponse -Stream $stream -StatusCode 400 -StatusText 'Bad Request' -ContentType 'application/json; charset=utf-8' -Body $body -HeadOnly $headOnly
+            continue
+          }
+          if ($target -ieq $ownerName) {
+            $body = [Text.Encoding]::UTF8.GetBytes('{"ok":false,"error":"cannot change owner role"}')
+            Write-HttpResponse -Stream $stream -StatusCode 400 -StatusText 'Bad Request' -ContentType 'application/json; charset=utf-8' -Body $body -HeadOnly $headOnly
+            continue
+          }
+          $targetAccount = $map[$target]
+          if ($targetAccount) {
+            $targetRole = ([string]$targetAccount.role).ToLowerInvariant()
+            if ($targetRole -in @('owner','admin','mod','helper') -and $target -ine $u) {
+              $body = [Text.Encoding]::UTF8.GetBytes('{"ok":false,"error":"cannot change helper/mod/admin/owner roles"}')
+              Write-HttpResponse -Stream $stream -StatusCode 400 -StatusText 'Bad Request' -ContentType 'application/json; charset=utf-8' -Body $body -HeadOnly $headOnly
+              continue
+            }
+          }
+        }
+
         if (-not $map[$target]) {
           $map[$target] = [ordered]@{
             username = $target

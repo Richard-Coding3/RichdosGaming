@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="../graphics.css" />
+  <title>Comet Blitz Deluxe</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 8%, #1e3f6c, #091528 62%, #050a14 100%);
+      color: #e8f6ff;
+      font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+      display: grid;
+      place-items: center;
+    }
+    .shell {
+      width: min(96vw, 900px);
+      text-align: center;
+    }
+    .top {
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .top a,
+    .top button {
+      text-decoration: none;
+      border: 1px solid rgba(164, 225, 255, 0.6);
+      border-radius: 10px;
+      padding: 7px 10px;
+      background: rgba(10, 35, 58, 0.84);
+      color: #eaf8ff;
+      font: 800 13px "Trebuchet MS", sans-serif;
+      cursor: pointer;
+    }
+    canvas {
+      width: min(96vw, 900px);
+      height: min(64vw, 520px);
+      max-height: 78vh;
+      border: 1px solid rgba(164, 225, 255, 0.5);
+      border-radius: 14px;
+      background: radial-gradient(circle at 50% 22%, #233f62, #0a1b30 72%);
+      box-shadow: 0 16px 28px rgba(0, 0, 0, 0.34);
+      display: block;
+      margin-inline: auto;
+    }
+    #hud {
+      margin: 10px auto 0;
+      width: min(96vw, 900px);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      text-align: left;
+    }
+    .pill {
+      border: 1px solid rgba(172, 232, 255, 0.4);
+      border-radius: 10px;
+      background: rgba(9, 34, 55, 0.82);
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+    #result {
+      margin-top: 10px;
+      color: #b7f4da;
+      min-height: 1.2rem;
+      font-weight: 700;
+    }
+    @media (max-width: 700px) {
+      #hud {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="top">
+      <a href="../index.html">Home</a>
+      <a href="../page-4-arcade.html">Arcade Page</a>
+      <button id="newGame" type="button">New Run</button>
+    </div>
+    <h1>Comet Blitz Deluxe</h1>
+    <p>Move with A/D or arrows. Shoot with Space. Survive waves and stack multiplier.</p>
+    <canvas id="game" width="900" height="520"></canvas>
+    <div id="hud">
+      <div class="pill" id="scoreBox">Score: 0</div>
+      <div class="pill" id="waveBox">Wave: 1</div>
+      <div class="pill" id="hpBox">Hull: 5</div>
+      <div class="pill" id="multBox">Multiplier: x1</div>
+    </div>
+    <div id="result"></div>
+  </div>
+
+  <script src="../player-system.js"></script>
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const scoreBox = document.getElementById('scoreBox');
+    const waveBox = document.getElementById('waveBox');
+    const hpBox = document.getElementById('hpBox');
+    const multBox = document.getElementById('multBox');
+    const result = document.getElementById('result');
+    const newGameBtn = document.getElementById('newGame');
+
+    const keys = {};
+    const bullets = [];
+    const comets = [];
+    const stars = [];
+
+    let score = 0;
+    let hp = 5;
+    let wave = 1;
+    let combo = 0;
+    let multiplier = 1;
+    let spawnTimer = 0;
+    let frame = 0;
+    let over = false;
+    let submitted = false;
+
+    const ship = {
+      x: canvas.width / 2,
+      y: canvas.height - 54,
+      w: 46,
+      h: 26,
+      cooldown: 0
+    };
+
+    function reset() {
+      score = 0;
+      hp = 5;
+      wave = 1;
+      combo = 0;
+      multiplier = 1;
+      spawnTimer = 0;
+      frame = 0;
+      over = false;
+      submitted = false;
+      bullets.length = 0;
+      comets.length = 0;
+      ship.x = canvas.width / 2;
+      ship.cooldown = 0;
+      result.textContent = '';
+      updateHud();
+    }
+
+    function updateHud() {
+      scoreBox.textContent = 'Score: ' + score;
+      waveBox.textContent = 'Wave: ' + wave;
+      hpBox.textContent = 'Hull: ' + hp;
+      multBox.textContent = 'Multiplier: x' + multiplier;
+    }
+
+    function submitScoreOnce() {
+      if (submitted) return;
+      submitted = true;
+      try {
+        if (window.RGW && typeof RGW.submitScore === 'function') {
+          RGW.submitScore('comet-blitz-deluxe', score);
+        }
+      } catch {}
+    }
+
+    function spawnComet() {
+      const base = 1.4 + wave * 0.17;
+      const size = 16 + Math.random() * 24;
+      const side = Math.random() < 0.5 ? -24 : canvas.width + 24;
+      const targetX = ship.x + (Math.random() * 130 - 65);
+      const dx = targetX - side;
+      const dy = canvas.height + 30;
+      const len = Math.max(1, Math.hypot(dx, dy));
+      const speed = base + Math.random() * 1.1;
+      comets.push({
+        x: side,
+        y: -30,
+        r: size,
+        vx: (dx / len) * speed,
+        vy: (dy / len) * speed,
+        hp: Math.max(1, Math.floor(size / 18)),
+        hue: 16 + Math.random() * 35
+      });
+    }
+
+    function overlapRectCircle(rx, ry, rw, rh, cx, cy, cr) {
+      const nx = Math.max(rx, Math.min(cx, rx + rw));
+      const ny = Math.max(ry, Math.min(cy, ry + rh));
+      const dx = cx - nx;
+      const dy = cy - ny;
+      return (dx * dx + dy * dy) <= cr * cr;
+    }
+
+    function addStars() {
+      if (stars.length < 90) {
+        stars.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, s: 0.6 + Math.random() * 1.6 });
+      }
+      for (let i = 0; i < stars.length; i += 1) {
+        stars[i].y += stars[i].s;
+        if (stars[i].y > canvas.height + 2) {
+          stars[i].y = -2;
+          stars[i].x = Math.random() * canvas.width;
+        }
+      }
+    }
+
+    function update() {
+      if (over) return;
+      frame += 1;
+
+      if (keys.a || keys.arrowleft) ship.x -= 5.2;
+      if (keys.d || keys.arrowright) ship.x += 5.2;
+      ship.x = Math.max(ship.w / 2, Math.min(canvas.width - ship.w / 2, ship.x));
+
+      if (ship.cooldown > 0) ship.cooldown -= 1;
+      if ((keys[' '] || keys.space) && ship.cooldown <= 0) {
+        bullets.push({ x: ship.x, y: ship.y - 18, vy: -8.5 });
+        ship.cooldown = 8;
+      }
+
+      if (combo > 0 && frame % 40 === 0) {
+        combo = Math.max(0, combo - 1);
+        multiplier = Math.max(1, 1 + Math.floor(combo / 4));
+      }
+
+      spawnTimer -= 1;
+      if (spawnTimer <= 0) {
+        spawnComet();
+        const maxDelay = Math.max(14, 62 - wave * 4);
+        const minDelay = Math.max(8, 26 - wave * 2);
+        spawnTimer = minDelay + Math.floor(Math.random() * (maxDelay - minDelay + 1));
+      }
+
+      if (frame % 500 === 0) {
+        wave += 1;
+      }
+
+      for (let i = bullets.length - 1; i >= 0; i -= 1) {
+        bullets[i].y += bullets[i].vy;
+        if (bullets[i].y < -20) bullets.splice(i, 1);
+      }
+
+      for (let i = comets.length - 1; i >= 0; i -= 1) {
+        const c = comets[i];
+        c.x += c.vx;
+        c.y += c.vy;
+
+        for (let j = bullets.length - 1; j >= 0; j -= 1) {
+          const b = bullets[j];
+          const dx = c.x - b.x;
+          const dy = c.y - b.y;
+          if (dx * dx + dy * dy < (c.r + 4) * (c.r + 4)) {
+            bullets.splice(j, 1);
+            c.hp -= 1;
+            if (c.hp <= 0) {
+              comets.splice(i, 1);
+              combo += 1;
+              multiplier = Math.max(1, 1 + Math.floor(combo / 4));
+              score += Math.floor((18 + c.r * 0.7) * multiplier);
+            }
+            break;
+          }
+        }
+
+        if (i < comets.length && overlapRectCircle(ship.x - ship.w / 2, ship.y - ship.h / 2, ship.w, ship.h, c.x, c.y, c.r)) {
+          comets.splice(i, 1);
+          hp -= 1;
+          combo = 0;
+          multiplier = 1;
+          if (hp <= 0) {
+            over = true;
+            submitScoreOnce();
+            result.textContent = 'Run over. Final score: ' + score + '. Press New Run to retry.';
+          }
+        }
+
+        if (i < comets.length && (c.y > canvas.height + 80 || c.x < -80 || c.x > canvas.width + 80)) {
+          comets.splice(i, 1);
+        }
+      }
+
+      updateHud();
+    }
+
+    function draw() {
+      addStars();
+      ctx.fillStyle = '#0a1829';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      for (const s of stars) {
+        ctx.fillStyle = 'rgba(208, 236, 255, 0.75)';
+        ctx.fillRect(s.x, s.y, s.s, s.s);
+      }
+
+      ctx.fillStyle = '#68d8ff';
+      for (const b of bullets) {
+        ctx.fillRect(b.x - 2, b.y - 8, 4, 10);
+      }
+
+      for (const c of comets) {
+        const grad = ctx.createRadialGradient(c.x - c.r * 0.2, c.y - c.r * 0.2, c.r * 0.2, c.x, c.y, c.r);
+        grad.addColorStop(0, 'hsl(' + c.hue + ', 92%, 72%)');
+        grad.addColorStop(1, 'hsl(' + (c.hue + 18) + ', 90%, 38%)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = '#8ce6ff';
+      ctx.fillRect(ship.x - ship.w / 2, ship.y - ship.h / 2, ship.w, ship.h);
+      ctx.fillStyle = '#1b3442';
+      ctx.fillRect(ship.x - 6, ship.y - 7, 12, 8);
+      ctx.fillStyle = '#ffd78a';
+      ctx.fillRect(ship.x - 11, ship.y + ship.h / 2 - 2, 22, 4);
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    addEventListener('keydown', (e) => {
+      keys[e.key.toLowerCase()] = true;
+      if (e.key === ' ') {
+        keys.space = true;
+        e.preventDefault();
+      }
+    });
+
+    addEventListener('keyup', (e) => {
+      keys[e.key.toLowerCase()] = false;
+      if (e.key === ' ') {
+        keys.space = false;
+        e.preventDefault();
+      }
+    });
+
+    newGameBtn.addEventListener('click', reset);
+
+    try {
+      if (window.RGW && typeof RGW.startGame === 'function') {
+        RGW.startGame('comet-blitz-deluxe');
+      }
+    } catch {}
+
+    reset();
+    loop();
+  </script>
+  <script src="../music-system.js"></script>
+</body>
+</html>

@@ -60,6 +60,26 @@
     .mini-party {
       background: linear-gradient(135deg, rgba(36, 93, 144, 0.95), rgba(255, 166, 76, 0.92));
     }
+    .game-finder {
+      display: grid;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .finder-list {
+      margin: 0;
+      padding-left: 18px;
+      max-height: 220px;
+      overflow: auto;
+    }
+    .finder-list li {
+      margin: 3px 0;
+    }
+    .challenge-card {
+      border: 1px solid rgba(170, 228, 255, 0.42);
+      border-radius: 12px;
+      padding: 12px;
+      background: linear-gradient(140deg, rgba(23, 61, 86, 0.94), rgba(16, 45, 30, 0.9));
+    }
   </style>
 </head>
 <body>
@@ -103,6 +123,19 @@
     </section>
 
     <section class="about">
+      <h2>Game Finder + Daily Challenge</h2>
+      <div class="game-finder">
+        <input id="gameSearchInput" class="input" type="text" placeholder="Search games (e.g. drift, zombie, minecraft)" />
+        <ul id="gameSearchList" class="finder-list"></ul>
+      </div>
+      <div class="challenge-card" style="margin-top:10px">
+        <h3 id="dailyChallengeTitle" style="margin:0 0 6px 0">Daily Challenge</h3>
+        <p id="dailyChallengeText" class="meta" style="margin:0 0 8px 0"></p>
+        <a id="dailyChallengeLink" href="games/asteroid-miner.html">Play Daily Challenge</a>
+      </div>
+    </section>
+
+    <section class="about">
       <h2>Start Games (Quick Access)</h2>
       <p>
         <a href="games/asteroid-miner.html">Asteroid Miner</a> |
@@ -116,6 +149,7 @@
         <a href="games/drift-city-sim.html">Drift City Sim</a> |
         <a href="games/duel-arena.html">Duel Arena</a> |
         <a href="games/laser-gauntlet.html">Laser Gauntlet</a> |
+        <a href="games/void-sentinel-assault.html">Void Sentinel Assault</a> |
         <a href="games/maze-escape.html">Maze Escape</a> |
         <a href="games/minecraft-parkour.html">Minecraft Parkour</a> |
         <a href="games/minecraft-skyblock.html">Minecraft Skyblock</a> |
@@ -135,6 +169,9 @@
         <a href="games/pulse-defender.html">Pulse Defender</a> |
         <a href="games/logic-lights.html">Logic Lights</a> |
         <a href="games/meteor-sprint.html">Meteor Sprint</a> |
+        <a href="games/comet-blitz-deluxe.html">Comet Blitz Deluxe</a> |
+        <a href="games/neon-drift-overdrive.html">Neon Drift Overdrive</a> |
+        <a href="games/nightfall-breach.html">Nightfall Breach</a> |
         <a href="games/cyber-drift-night.html">Cyber Drift Night</a> |
         <a href="games/skyline-drift-x.html">Skyline Drift X</a>
       </p>
@@ -243,6 +280,61 @@
       });
     }
 
+      const GAME_FINDER_ITEMS = [
+        { name: 'Asteroid Miner', href: 'games/asteroid-miner.html' },
+        { name: 'Bot Strike Arena', href: 'games/bot-strike-arena.html' },
+        { name: 'Comet Blitz Deluxe', href: 'games/comet-blitz-deluxe.html' },
+        { name: 'Void Sentinel Assault', href: 'games/void-sentinel-assault.html' },
+        { name: 'Neon Drift Overdrive', href: 'games/neon-drift-overdrive.html' },
+        { name: 'Nightfall Breach', href: 'games/nightfall-breach.html' },
+        { name: 'Turbo Street Racer', href: 'games/turbo-street-racer.html' },
+        { name: 'Skyline Drift X', href: 'games/skyline-drift-x.html' },
+        { name: 'Cyber Drift Night', href: 'games/cyber-drift-night.html' },
+        { name: 'Crystal Tunnel 3D', href: 'games/crystal-tunnel-3d.html' },
+        { name: 'Voxel Canyon 3D', href: 'games/voxel-canyon-3d.html' },
+        { name: 'Minecraft Parkour', href: 'games/minecraft-parkour.html' },
+        { name: 'Minecraft Skyblock', href: 'games/minecraft-skyblock.html' },
+        { name: 'Minecraft Village Defense', href: 'games/minecraft-village-defense.html' },
+        { name: 'Block Party Arena', href: 'games/block-party-arena.html' },
+        { name: 'Bloxd Climber', href: 'games/bloxd-climber.html' },
+        { name: 'Zombie Apocalypse Shooter', href: 'games/zombie.html' },
+        { name: 'Urban Sniper', href: 'games/urban-sniper.html' },
+        { name: 'Stealth Heist', href: 'games/stealth-heist.html' }
+      ];
+
+      function renderGameSearch(term) {
+        const clean = String(term || '').toLowerCase().trim();
+        const list = document.getElementById('gameSearchList');
+        const matches = GAME_FINDER_ITEMS.filter(function (g) {
+          return !clean || g.name.toLowerCase().indexOf(clean) >= 0;
+        }).slice(0, 12);
+        if (!matches.length) {
+          list.innerHTML = '<li>No games found for that search.</li>';
+          return;
+        }
+        list.innerHTML = matches.map(function (g) {
+          return '<li><a href="' + esc(g.href) + '">' + esc(g.name) + '</a></li>';
+        }).join('');
+      }
+
+      function renderDailyChallenge() {
+        const d = new Date();
+        const seed = Number(String(d.getFullYear()) + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'));
+        const pick = GAME_FINDER_ITEMS[seed % GAME_FINDER_ITEMS.length];
+        const goals = [
+          'Hit a new personal high score.',
+          'Finish 3 runs and keep your best.',
+          'Win once with no early restarts.',
+          'Beat yesterday\'s best by 10%.',
+          'Share this challenge with a friend in LAN mode.'
+        ];
+        const goal = goals[seed % goals.length];
+        document.getElementById('dailyChallengeTitle').textContent = 'Daily Challenge: ' + pick.name;
+        document.getElementById('dailyChallengeText').textContent = goal;
+        document.getElementById('dailyChallengeLink').href = pick.href;
+        document.getElementById('dailyChallengeLink').textContent = 'Play ' + pick.name;
+      }
+
     async function renderHomeEquipment() {
       await RGW.syncCurrentAccountFromLan();
       const user = RGW.getAccount();
@@ -347,6 +439,11 @@
     }
 
     renderHomeEquipment();
+    renderGameSearch('');
+    renderDailyChallenge();
+    document.getElementById('gameSearchInput').addEventListener('input', function (e) {
+      renderGameSearch(e.target.value || '');
+    });
   </script>
   <script src="music-system.js"></script>
 </body>

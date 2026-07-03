@@ -256,19 +256,19 @@
   function getThemeIdFromPath() {
     const path = (location.pathname || "").toLowerCase();
 
-    if (path.indexOf("page-1-shooting") >= 0 || path.indexOf("/games/zombie") >= 0 || path.indexOf("/games/bot-strike") >= 0 || path.indexOf("/games/laser-gauntlet") >= 0 || path.indexOf("/games/sky-blitz") >= 0 || path.indexOf("/games/tank-blitz") >= 0 || path.indexOf("/games/mech-defense") >= 0 || path.indexOf("/games/urban-sniper") >= 0 || path.indexOf("/games/target-blast") >= 0) {
+    if (path.indexOf("page-1-shooting") >= 0 || path.indexOf("/games/zombie") >= 0 || path.indexOf("/games/bot-strike") >= 0 || path.indexOf("/games/laser-gauntlet") >= 0 || path.indexOf("/games/sky-blitz") >= 0 || path.indexOf("/games/tank-blitz") >= 0 || path.indexOf("/games/mech-defense") >= 0 || path.indexOf("/games/urban-sniper") >= 0 || path.indexOf("/games/target-blast") >= 0 || path.indexOf("/games/void-sentinel-assault") >= 0) {
       return "shooting";
     }
-    if (path.indexOf("page-2-racing") >= 0 || path.indexOf("/games/turbo-street-racer") >= 0 || path.indexOf("/games/canyon-drift") >= 0 || path.indexOf("/games/drift-city-sim") >= 0 || path.indexOf("/games/bike-trial") >= 0 || path.indexOf("/games/city-parking-pro") >= 0 || path.indexOf("/games/cyber-drift-night") >= 0 || path.indexOf("/games/skyline-drift-x") >= 0) {
+    if (path.indexOf("page-2-racing") >= 0 || path.indexOf("/games/turbo-street-racer") >= 0 || path.indexOf("/games/canyon-drift") >= 0 || path.indexOf("/games/drift-city-sim") >= 0 || path.indexOf("/games/bike-trial") >= 0 || path.indexOf("/games/city-parking-pro") >= 0 || path.indexOf("/games/cyber-drift-night") >= 0 || path.indexOf("/games/skyline-drift-x") >= 0 || path.indexOf("/games/neon-drift-overdrive") >= 0) {
       return "racing";
     }
     if (path.indexOf("page-3-puzzle") >= 0 || path.indexOf("/games/memory-flip") >= 0 || path.indexOf("/games/maze-escape") >= 0 || path.indexOf("/games/number-ninja") >= 0 || path.indexOf("/games/word-sprint") >= 0 || path.indexOf("/games/block-builder") >= 0 || path.indexOf("/games/pattern-guard") >= 0 || path.indexOf("/games/brain-buzz") >= 0) {
       return "puzzle";
     }
-    if (path.indexOf("page-4-arcade") >= 0 || path.indexOf("/games/quick-dodge") >= 0 || path.indexOf("/games/snake-rush") >= 0 || path.indexOf("/games/orbit-runner") >= 0 || path.indexOf("/games/color-rush") >= 0 || path.indexOf("/games/asteroid-miner") >= 0 || path.indexOf("/games/sky-hop") >= 0 || path.indexOf("/games/tower-commander") >= 0) {
+    if (path.indexOf("page-4-arcade") >= 0 || path.indexOf("/games/quick-dodge") >= 0 || path.indexOf("/games/snake-rush") >= 0 || path.indexOf("/games/orbit-runner") >= 0 || path.indexOf("/games/color-rush") >= 0 || path.indexOf("/games/asteroid-miner") >= 0 || path.indexOf("/games/sky-hop") >= 0 || path.indexOf("/games/tower-commander") >= 0 || path.indexOf("/games/comet-blitz-deluxe") >= 0) {
       return "arcade";
     }
-    if (path.indexOf("page-5-realistic") >= 0 || path.indexOf("/games/penalty-pro") >= 0 || path.indexOf("/games/farm-day") >= 0) {
+    if (path.indexOf("page-5-realistic") >= 0 || path.indexOf("/games/penalty-pro") >= 0 || path.indexOf("/games/farm-day") >= 0 || path.indexOf("/games/nightfall-breach") >= 0) {
       return "realistic";
     }
     if (path.indexOf("/games/stealth-heist") >= 0) {
@@ -280,7 +280,7 @@
     if (path.indexOf("/games/rhythm-smash") >= 0) {
       return "rhythm";
     }
-    if (path.indexOf("page-7-minecraft") >= 0 || path.indexOf("/games/voxel-builder") >= 0 || path.indexOf("/games/mine-crafter-survival") >= 0 || path.indexOf("/games/minecraft-parkour") >= 0 || path.indexOf("/games/minecraft-skyblock") >= 0) {
+    if (path.indexOf("page-7-minecraft") >= 0 || path.indexOf("/games/voxel-builder") >= 0 || path.indexOf("/games/mine-crafter-survival") >= 0 || path.indexOf("/games/minecraft-parkour") >= 0 || path.indexOf("/games/minecraft-skyblock") >= 0 || path.indexOf("/games/bloxd-climber") >= 0) {
       return "minecraft";
     }
     if (path.indexOf("/games/neon-runner-3d") >= 0 || path.indexOf("/games/sky-cube-assault-3d") >= 0 || path.indexOf("/games/crystal-tunnel-3d") >= 0) {

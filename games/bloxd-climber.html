@@ -3,85 +3,343 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="stylesheet" href="../graphics.css" />
-<title>Bloxd Climber</title>
+  <link rel="stylesheet" href="../graphics.css" />
+  <title>Bloxd Climber</title>
   <style>
-    body { margin: 0; overflow: hidden; font-family: Trebuchet MS, sans-serif; background: linear-gradient(#89c8ff, #75b46b); color: #f4fff5; }
-    #hud { position: fixed; top: 10px; left: 10px; z-index: 6; background: rgba(13,36,19,.8); border: 2px solid rgba(233,255,214,.3); border-radius: 10px; padding: 8px 10px; font-weight: 800; }
-    #tip { position: fixed; top: 10px; right: 10px; z-index: 6; background: rgba(13,36,19,.8); border: 2px solid rgba(233,255,214,.3); border-radius: 10px; padding: 8px 10px; }
-    canvas { display: block; width: 100vw; height: 100vh; }
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      margin: 0;
+      overflow: hidden;
+      font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+      background: radial-gradient(circle at 20% 10%, #8ed4ff, #4f79a5 48%, #223248 100%);
+      color: #f4fff5;
+    }
+    #hud,
+    #tip,
+    #endCard {
+      position: fixed;
+      z-index: 6;
+      background: linear-gradient(180deg, rgba(13, 36, 19, 0.86), rgba(9, 20, 15, 0.88));
+      border: 2px solid rgba(197, 255, 224, 0.34);
+      border-radius: 12px;
+      padding: 8px 10px;
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+    }
+    #hud {
+      top: 10px;
+      left: 10px;
+      font-weight: 800;
+      line-height: 1.45;
+    }
+    #tip {
+      top: 10px;
+      right: 10px;
+      font-size: 13px;
+      max-width: min(320px, 60vw);
+    }
+    #endCard {
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(440px, calc(100vw - 30px));
+      display: none;
+      text-align: center;
+    }
+    #endCard h2 {
+      margin: 6px 0 8px;
+    }
+    #endCard p {
+      margin: 0 0 12px;
+      color: #d3f7dc;
+    }
+    #endCard button {
+      border: 1px solid rgba(192, 255, 216, 0.7);
+      border-radius: 10px;
+      background: linear-gradient(180deg, #66d698, #2d8f5b);
+      color: #052315;
+      font: 800 14px "Trebuchet MS", sans-serif;
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+    #touch {
+      position: fixed;
+      left: 10px;
+      right: 10px;
+      bottom: 12px;
+      z-index: 7;
+      display: none;
+      gap: 8px;
+      justify-content: center;
+    }
+    .touch-btn {
+      border: 1px solid rgba(196, 255, 218, 0.46);
+      background: rgba(7, 27, 16, 0.72);
+      color: #d3ffe2;
+      border-radius: 12px;
+      min-width: 74px;
+      min-height: 46px;
+      font: 800 18px "Trebuchet MS", sans-serif;
+    }
+    @media (max-width: 900px) {
+      #touch {
+        display: flex;
+      }
+      #tip {
+        top: auto;
+        bottom: 72px;
+      }
+    }
   </style>
 </head>
 <body>
-  <div id="hud">Height: 0 | Checkpoints: 0</div>
-  <div id="tip">Move: A/D, Jump: W or Space</div>
+  <div id="hud">Height: 0<br />Checkpoints: 0<br />Crystals: 0<br />Best combo: x1</div>
+  <div id="tip">Move: A/D or Arrows. Jump: W/Space. Crystal blocks give boost and combo points.</div>
+  <div id="endCard">
+    <h2>Run Complete</h2>
+    <p id="endText">Score: 0</p>
+    <button id="retryBtn" type="button">Play Again</button>
+  </div>
   <canvas id="g"></canvas>
+  <div id="touch">
+    <button class="touch-btn" id="leftBtn" type="button">Left</button>
+    <button class="touch-btn" id="jumpBtn" type="button">Jump</button>
+    <button class="touch-btn" id="rightBtn" type="button">Right</button>
+  </div>
+  <script src="../player-system.js"></script>
   <script>
     const g = document.getElementById('g');
     const c = g.getContext('2d');
     const hud = document.getElementById('hud');
+    const endCard = document.getElementById('endCard');
+    const endText = document.getElementById('endText');
+    const retryBtn = document.getElementById('retryBtn');
+
+    const laneLeft = document.getElementById('leftBtn');
+    const laneRight = document.getElementById('rightBtn');
+    const laneJump = document.getElementById('jumpBtn');
+
     function fit() { g.width = innerWidth; g.height = innerHeight; }
     addEventListener('resize', fit); fit();
 
     const keys = {};
-    addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if ((e.key === ' ' || e.key.toLowerCase() === 'w') && p.grounded) p.vy = -14; });
+    addEventListener('keydown', e => {
+      keys[e.key.toLowerCase()] = true;
+      if ((e.key === ' ' || e.key.toLowerCase() === 'w' || e.key === 'ArrowUp') && p.grounded && alive) {
+        p.vy = -14.5;
+      }
+    });
     addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 
-    const p = { x: 200, y: 520, vx: 0, vy: 0, grounded: false };
-    let cameraY = 0, checkpoints = 0, alive = true;
+    function holdButton(btn, on, off) {
+      const down = () => on();
+      const up = () => off();
+      btn.addEventListener('pointerdown', down);
+      btn.addEventListener('pointerup', up);
+      btn.addEventListener('pointercancel', up);
+      btn.addEventListener('pointerleave', up);
+    }
+    holdButton(laneLeft, () => { keys.arrowleft = true; keys.a = true; }, () => { keys.arrowleft = false; keys.a = false; });
+    holdButton(laneRight, () => { keys.arrowright = true; keys.d = true; }, () => { keys.arrowright = false; keys.d = false; });
+    holdButton(laneJump, () => {
+      if (p.grounded && alive) {
+        p.vy = -14.5;
+      }
+    }, () => {});
+
+    const p = { x: 200, y: 520, vx: 0, vy: 0, grounded: false, trail: [] };
+    let cameraY = 0;
+    let checkpoints = 0;
+    let crystals = 0;
+    let combo = 1;
+    let bestCombo = 1;
+    let alive = true;
+    let scoreSubmitted = false;
     const plats = [];
-    for (let i = 0; i < 70; i += 1) {
-      plats.push({ x: 80 + Math.random() * 620, y: 640 - i * 80, w: 140, h: 20, checkpoint: i % 10 === 0 });
+    const clouds = [];
+
+    function seedWorld() {
+      plats.length = 0;
+      clouds.length = 0;
+      for (let i = 0; i < 120; i += 1) {
+        const checkpoint = i % 12 === 0;
+        const crystal = !checkpoint && Math.random() < 0.2;
+        const width = checkpoint ? 180 : (110 + Math.random() * 70);
+        plats.push({
+          x: 50 + Math.random() * Math.max(220, innerWidth - 180),
+          y: 700 - i * (58 + Math.random() * 28),
+          w: width,
+          h: 18,
+          checkpoint,
+          crystal,
+          hit: false
+        });
+      }
+      for (let i = 0; i < 15; i += 1) {
+        clouds.push({ x: Math.random() * g.width, y: Math.random() * 1400 - 900, w: 70 + Math.random() * 110, s: 0.08 + Math.random() * 0.14 });
+      }
+    }
+
+    function heightScore() {
+      return Math.max(0, Math.floor((-p.y + 620) / 9));
+    }
+
+    function finalScore() {
+      return heightScore() + (checkpoints * 80) + (crystals * 30) + (bestCombo * 12);
+    }
+
+    function submitIfNeeded() {
+      if (scoreSubmitted) return;
+      scoreSubmitted = true;
+      try {
+        if (window.RGW && typeof RGW.submitScore === 'function') {
+          RGW.submitScore('bloxd-climber', finalScore());
+        }
+      } catch {}
+    }
+
+    function reset() {
+      p.x = 200;
+      p.y = 520;
+      p.vx = 0;
+      p.vy = 0;
+      p.grounded = false;
+      p.trail = [];
+      cameraY = 0;
+      checkpoints = 0;
+      crystals = 0;
+      combo = 1;
+      bestCombo = 1;
+      alive = true;
+      scoreSubmitted = false;
+      endCard.style.display = 'none';
+      seedWorld();
+    }
+
+    function drawCloud(cl) {
+      const y = cl.y - cameraY * cl.s;
+      c.fillStyle = 'rgba(236, 248, 255, 0.55)';
+      c.beginPath();
+      c.ellipse(cl.x, y, cl.w, cl.w * 0.35, 0, 0, Math.PI * 2);
+      c.fill();
     }
 
     function tick() {
-      if (!alive) return;
+      c.fillStyle = '#86c8ff';
+      c.fillRect(0, 0, g.width, g.height);
+      c.fillStyle = '#d9f2ff';
+      for (const cl of clouds) drawCloud(cl);
+      c.fillStyle = '#6eb05e';
+      c.fillRect(0, g.height * 0.76, g.width, g.height * 0.24);
+
+      if (!alive) {
+        requestAnimationFrame(tick);
+        return;
+      }
+
       p.vx = 0;
       if (keys['a'] || keys['arrowleft']) p.vx = -5;
       if (keys['d'] || keys['arrowright']) p.vx = 5;
-      p.vy += 0.75;
+      p.vy += 0.72;
       p.x += p.vx;
       p.y += p.vy;
+      p.x = Math.max(18, Math.min(g.width - 18, p.x));
       p.grounded = false;
+
+      if (p.trail.length > 16) p.trail.shift();
+      p.trail.push({ x: p.x, y: p.y });
 
       for (const t of plats) {
         if (p.x + 30 > t.x && p.x - 30 < t.x + t.w && p.y + 30 > t.y && p.y + 30 < t.y + t.h + 16 && p.vy >= 0) {
           p.y = t.y - 30;
           p.vy = 0;
           p.grounded = true;
-          if (t.checkpoint && !t.hit) { t.hit = true; checkpoints += 1; }
+          if (t.checkpoint && !t.hit) {
+            t.hit = true;
+            checkpoints += 1;
+            combo += 1;
+          }
+          if (t.crystal && !t.hit) {
+            t.hit = true;
+            crystals += 1;
+            combo += 2;
+            p.vy = -8.5;
+          }
+          bestCombo = Math.max(bestCombo, combo);
         }
       }
 
       cameraY = Math.min(cameraY, p.y - 260);
       if (p.y - cameraY > innerHeight + 100) {
         alive = false;
-        hud.textContent = 'You fell. Height: ' + Math.max(0, Math.floor((-p.y + 600) / 10)) + ' | Checkpoints: ' + checkpoints + ' (reload to retry)';
+        submitIfNeeded();
+        endText.textContent = 'Score: ' + finalScore() + ' | Height: ' + heightScore() + ' | Checkpoints: ' + checkpoints;
+        endCard.style.display = 'block';
       }
-
-      c.fillStyle = '#86c8ff'; c.fillRect(0, 0, g.width, g.height);
-      c.fillStyle = '#6eb05e'; c.fillRect(0, g.height * 0.72, g.width, g.height * 0.28);
 
       c.save();
       c.translate(0, -cameraY);
       for (const t of plats) {
-        c.fillStyle = t.checkpoint ? '#ffe17a' : '#5f8f43';
+        c.fillStyle = t.checkpoint ? '#ffe17a' : (t.crystal ? '#6be7ff' : '#5f8f43');
         c.fillRect(t.x, t.y, t.w, t.h);
         c.strokeStyle = '#29431f';
         c.strokeRect(t.x, t.y, t.w, t.h);
+        if (t.crystal && !t.hit) {
+          c.fillStyle = '#e8fcff';
+          c.beginPath();
+          c.moveTo(t.x + t.w * 0.5, t.y - 7);
+          c.lineTo(t.x + t.w * 0.65, t.y + 2);
+          c.lineTo(t.x + t.w * 0.5, t.y + 10);
+          c.lineTo(t.x + t.w * 0.35, t.y + 2);
+          c.closePath();
+          c.fill();
+        }
+      }
+
+      for (let i = 0; i < p.trail.length; i += 1) {
+        const t = p.trail[i];
+        const alpha = (i + 1) / p.trail.length;
+        c.fillStyle = 'rgba(167, 244, 255, ' + (alpha * 0.35).toFixed(2) + ')';
+        c.fillRect(t.x - 12, t.y - 22, 24, 24);
       }
       c.fillStyle = '#9ce8ff';
       c.fillRect(p.x - 18, p.y - 30, 36, 36);
+      c.fillStyle = '#1f3a45';
+      c.fillRect(p.x - 8, p.y - 14, 4, 4);
+      c.fillRect(p.x + 4, p.y - 14, 4, 4);
       c.restore();
 
-      const height = Math.max(0, Math.floor((-p.y + 600) / 10));
-      if (alive) hud.textContent = 'Height: ' + height + ' | Checkpoints: ' + checkpoints;
+      if (!p.grounded && combo > 1) {
+        combo = Math.max(1, combo - 0.01);
+      }
+
+      hud.innerHTML = 'Height: ' + heightScore() +
+        '<br />Checkpoints: ' + checkpoints +
+        '<br />Crystals: ' + crystals +
+        '<br />Best combo: x' + Math.floor(bestCombo);
+
       requestAnimationFrame(tick);
     }
+
+    retryBtn.addEventListener('click', reset);
+
+    try {
+      if (window.RGW && typeof RGW.startGame === 'function') {
+        RGW.startGame('bloxd-climber');
+      }
+    } catch {}
+
+    reset();
     tick();
   </script>
-  <script src="../player-system.js"></script>
-  <script src="../music-system.js"></script>`r`n</body>
+  <script src="../music-system.js"></script>
+</body>
 </html>
 
 

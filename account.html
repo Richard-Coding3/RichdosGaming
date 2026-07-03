@@ -163,7 +163,7 @@
         <ul id="roomList" class="member-list"></ul>
       </article>
 
-      <article class="mini-card room-card" id="ownerPanel" hidden>
+      <article class="mini-card room-card panel-remodel" id="ownerPanel" hidden>
         <h2>Owner Controls</h2>
         <p class="meta">Only Bob123meep with password can control all systems.</p>
         <div class="glass-strip">
@@ -246,15 +246,14 @@
         <p id="ownerStatus" class="status-line"></p>
       </article>
 
-      <article class="mini-card room-card" id="modPanel" hidden>
+      <article class="mini-card room-card panel-remodel" id="modPanel" hidden>
         <h2>Staff Admin Panel</h2>
-        <p class="meta" id="staffPanelMeta">Helpers can view moderation state. Mods/admins/owner can ban and unban.</p>
+        <p class="meta" id="staffPanelMeta">Helpers and Judges can view moderation state. Mods/admins/owner can ban and unban.</p>
         <p id="staffRoleNote" class="status-line"></p>
         <div class="glass-strip">
           <input id="modTarget" class="input" type="text" maxlength="64" placeholder="Target username or IP" />
           <input id="modReason" class="input" type="text" maxlength="80" placeholder="Reason" />
           <input id="modHours" class="input" type="number" min="1" step="1" placeholder="Hours" />
-          <input id="modPass" class="input" type="password" maxlength="40" placeholder="Owner password (owner only)" />
           <button id="modBanBtn" class="btn" type="button">Ban Target</button>
         </div>
         <div class="glass-strip">
@@ -303,7 +302,7 @@
         <p id="tradeStatus" class="status-line"></p>
       </article>
 
-      <article class="mini-card room-card" id="helperPanel" hidden>
+      <article class="mini-card room-card panel-remodel" id="helperPanel" hidden>
         <h2>Helper / Staff Desk</h2>
         <p class="meta">Helpers can toggle availability and close help tickets. Mods/admins/owner can do the same here too.</p>
         <div class="glass-strip">
@@ -493,7 +492,7 @@
         else roleNote.textContent = 'Role: Helper | Powers: help desk, ticket close, availability toggle, moderation read-only';
       }
 
-      ['modTarget', 'modReason', 'modHours', 'modPass', 'modUnbanIp', 'modBanBtn', 'modUnbanBtn', 'merchantMode', 'merchantModeBtn']
+      ['modTarget', 'modReason', 'modHours', 'modUnbanIp', 'modBanBtn', 'modUnbanBtn', 'merchantMode', 'merchantModeBtn']
         .forEach(id => {
           const el = document.getElementById(id);
           if (el) el.disabled = !canModerate;
@@ -913,8 +912,7 @@
       const target = document.getElementById('modTarget').value.trim();
       const reason = document.getElementById('modReason').value.trim();
       const hours = Number(document.getElementById('modHours').value || 0);
-      const pass = document.getElementById('modPass').value;
-      const result = await RGW.banTarget(target, reason, hours, pass);
+      const result = await RGW.banTarget(target, reason, hours);
       document.getElementById('modStatus').textContent = result.message || (result.ok ? 'Target banned' : 'Ban failed');
       if (result.ok) {
         if (result.ip) document.getElementById('modUnbanIp').value = result.ip;
@@ -924,8 +922,7 @@
 
     document.getElementById('modUnbanBtn').addEventListener('click', async () => {
       const ip = document.getElementById('modUnbanIp').value.trim();
-      const pass = document.getElementById('modPass').value;
-      const result = await RGW.unbanIp(ip, pass);
+      const result = await RGW.unbanIp(ip);
       document.getElementById('modStatus').textContent = result.message || (result.ok ? 'IP unbanned' : 'Unban failed');
       if (result.ok) {
         await renderModeration();
@@ -943,16 +940,14 @@
 
     document.getElementById('judgeGrantBtn').addEventListener('click', async () => {
       const target = document.getElementById('judgeTarget').value.trim();
-      const pass = document.getElementById('ownerSetPass').value;
-      const result = await RGW.staffSetJudge(target, true, pass);
+      const result = await RGW.staffSetJudge(target, true);
       document.getElementById('modStatus').textContent = result.message || '';
       if (result.ok) await loadCurrent();
     });
 
     document.getElementById('judgeRemoveBtn').addEventListener('click', async () => {
       const target = document.getElementById('judgeTarget').value.trim();
-      const pass = document.getElementById('ownerSetPass').value;
-      const result = await RGW.staffSetJudge(target, false, pass);
+      const result = await RGW.staffSetJudge(target, false);
       document.getElementById('modStatus').textContent = result.message || '';
       if (result.ok) await loadCurrent();
     });
@@ -1002,8 +997,7 @@
       const target = document.getElementById('ownerQuickBanTarget').value.trim();
       const reason = document.getElementById('ownerQuickBanReason').value.trim();
       const hours = Number(document.getElementById('ownerQuickBanHours').value || 0);
-      const pass = document.getElementById('ownerSetPass').value;
-      const result = await RGW.banTarget(target, reason, hours, pass);
+      const result = await RGW.banTarget(target, reason, hours);
       document.getElementById('ownerStatus').textContent = result.message || '';
       if (result.ok) {
         if (result.ip) document.getElementById('ownerQuickUnbanIp').value = result.ip;
@@ -1014,8 +1008,7 @@
 
     document.getElementById('ownerQuickUnbanBtn').addEventListener('click', async () => {
       const ip = document.getElementById('ownerQuickUnbanIp').value.trim();
-      const pass = document.getElementById('ownerSetPass').value;
-      const result = await RGW.unbanIp(ip, pass);
+      const result = await RGW.unbanIp(ip);
       document.getElementById('ownerStatus').textContent = result.message || '';
       if (result.ok) {
         await renderModeration();

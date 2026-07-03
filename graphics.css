@@ -53,6 +53,30 @@ body::after {
   mix-blend-mode: soft-light;
 }
 
+html::before {
+  content: "";
+  position: fixed;
+  inset: -8%;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    conic-gradient(from 140deg at 50% 50%, rgba(112, 238, 255, 0.04), rgba(120, 255, 193, 0.03), rgba(255, 204, 135, 0.03), rgba(112, 238, 255, 0.04));
+  filter: blur(28px);
+  animation: skySpin 36s linear infinite;
+}
+
+html::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.06) 0.5px, transparent 0.8px);
+  background-size: 5px 5px;
+  opacity: 0.09;
+  mix-blend-mode: screen;
+}
+
 main::before,
 .hub::before,
 .shell::before {
@@ -149,6 +173,7 @@ canvas,
   background-blend-mode: soft-light;
   image-rendering: auto;
   transform: translateZ(0);
+  filter: saturate(115%) contrast(104%);
 }
 
 .card,
@@ -193,6 +218,11 @@ canvas,
     transform: translate3d(1.2%, -1%, 0) scale(1.01);
     filter: hue-rotate(0deg);
   }
+}
+
+@keyframes skySpin {
+  0% { transform: rotate(0deg) scale(1); }
+  100% { transform: rotate(360deg) scale(1.04); }
 }
 
 @media (max-width: 640px) {

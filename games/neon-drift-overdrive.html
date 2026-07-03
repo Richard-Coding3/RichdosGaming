@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="../graphics.css" />
+  <title>Neon Drift Overdrive</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: radial-gradient(circle at 50% 8%, #0f2b53, #070f1d 65%, #04070f 100%); color: #eef7ff; font-family: "Trebuchet MS", "Segoe UI", sans-serif; }
+    .shell { width: min(96vw, 930px); text-align: center; }
+    .top { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 8px; }
+    .top a, .top button { text-decoration: none; border: 1px solid rgba(168, 232, 255, 0.58); border-radius: 10px; padding: 8px 10px; background: rgba(8, 31, 52, 0.84); color: #e9fbff; font: 800 13px "Trebuchet MS", sans-serif; cursor: pointer; }
+    canvas { display: block; margin-inline: auto; width: min(96vw, 930px); height: min(58vw, 540px); max-height: 78vh; border-radius: 14px; border: 1px solid rgba(170, 234, 255, 0.48); background: radial-gradient(circle at 50% 16%, #153761, #061329 70%, #040913 100%); }
+    #hud { margin: 10px auto 0; width: min(96vw, 930px); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; text-align: left; }
+    .pill { border: 1px solid rgba(168, 234, 255, 0.4); border-radius: 10px; background: rgba(6, 29, 48, 0.82); padding: 8px 10px; font-size: 13px; }
+    #status { margin-top: 10px; min-height: 1.2rem; color: #c7ffe1; font-weight: 700; }
+    @media (max-width: 700px) { #hud { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="top">
+      <a href="../index.html">Home</a>
+      <a href="../page-2-racing.html">Racing Page</a>
+      <button id="newBtn" type="button">New Run</button>
+    </div>
+    <h1>Neon Drift Overdrive</h1>
+    <p>A/D or arrows to switch lanes. Hold Shift for nitro boost and tighter drift scoring.</p>
+    <canvas id="game" width="930" height="540"></canvas>
+    <div id="hud">
+      <div class="pill" id="scoreBox">Score: 0</div>
+      <div class="pill" id="speedBox">Speed: 1.0x</div>
+      <div class="pill" id="heatBox">Nitro: 100%</div>
+      <div class="pill" id="comboBox">Drift Chain: x1</div>
+    </div>
+    <div id="status"></div>
+  </div>
+
+  <script src="../player-system.js"></script>
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const scoreBox = document.getElementById('scoreBox');
+    const speedBox = document.getElementById('speedBox');
+    const heatBox = document.getElementById('heatBox');
+    const comboBox = document.getElementById('comboBox');
+    const statusEl = document.getElementById('status');
+
+    const lanes = [0.2, 0.38, 0.56, 0.74];
+    const rocks = [];
+    const trails = [];
+
+    let lane = 1;
+    let targetLane = 1;
+    let yRoad = 0;
+    let score = 0;
+    let speed = 1;
+    let nitro = 100;
+    let chain = 1;
+    let alive = true;
+    let submitted = false;
+    let frame = 0;
+
+    function reset() {
+      lane = 1; targetLane = 1; yRoad = 0; score = 0; speed = 1; nitro = 100; chain = 1; alive = true; submitted = false; frame = 0;
+      rocks.length = 0; trails.length = 0;
+      statusEl.textContent = '';
+      for (let i = 0; i < 22; i += 1) {
+        rocks.push({ lane: Math.floor(Math.random() * lanes.length), z: 0.15 + Math.random() * 1.2, w: 0.06 + Math.random() * 0.08 });
+      }
+      updateHud();
+    }
+
+    function submitOnce() {
+      if (submitted) return;
+      submitted = true;
+      try { if (window.RGW && typeof RGW.submitScore === 'function') RGW.submitScore('neon-drift-overdrive', Math.floor(score)); } catch {}
+    }
+
+    function updateHud() {
+      scoreBox.textContent = 'Score: ' + Math.floor(score);
+      speedBox.textContent = 'Speed: ' + speed.toFixed(1) + 'x';
+      heatBox.textContent = 'Nitro: ' + Math.floor(nitro) + '%';
+      comboBox.textContent = 'Drift Chain: x' + Math.floor(chain);
+    }
+
+    function spawnRock() {
+      rocks.push({ lane: Math.floor(Math.random() * lanes.length), z: 1.8 + Math.random() * 0.6, w: 0.07 + Math.random() * 0.08 });
+    }
+
+    function update() {
+      if (!alive) return;
+      frame += 1;
+
+      if (targetLane > lane) lane += Math.min(0.13, targetLane - lane);
+      if (targetLane < lane) lane -= Math.min(0.13, lane - targetLane);
+
+      const boosting = keys.shift || keys.shiftleft || keys.shiftright;
+      if (boosting && nitro > 0) {
+        speed = Math.min(3.5, speed + 0.035);
+        nitro = Math.max(0, nitro - 0.34);
+        chain = Math.min(12, chain + 0.02);
+      } else {
+        speed = Math.max(1, speed - 0.02);
+        nitro = Math.min(100, nitro + 0.12);
+        chain = Math.max(1, chain - 0.01);
+      }
+
+      yRoad += 14 * speed;
+      score += (1.7 + speed * 0.65) * chain;
+
+      if (frame % Math.max(16, Math.floor(44 - speed * 6)) === 0) spawnRock();
+
+      for (let i = rocks.length - 1; i >= 0; i -= 1) {
+        const r = rocks[i];
+        r.z -= 0.015 * speed;
+        if (r.z < 0.07) {
+          const carX = lanes[Math.round(lane)] * canvas.width;
+          const rx = lanes[r.lane] * canvas.width;
+          if (Math.abs(rx - carX) < 58) {
+            alive = false;
+            submitOnce();
+            statusEl.textContent = 'Crash! Final score: ' + Math.floor(score) + '. Press New Run.';
+          }
+          rocks.splice(i, 1);
+        }
+      }
+
+      trails.push({ lane: lane, life: 22, hue: boosting ? 178 : 204 });
+      if (trails.length > 90) trails.shift();
+      for (let i = trails.length - 1; i >= 0; i -= 1) {
+        trails[i].life -= 1;
+        if (trails[i].life <= 0) trails.splice(i, 1);
+      }
+
+      updateHud();
+    }
+
+    function drawRoad() {
+      ctx.fillStyle = '#071124';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const roadWTop = canvas.width * 0.26;
+      const roadWBottom = canvas.width * 0.92;
+      const centerX = canvas.width * 0.5;
+
+      ctx.beginPath();
+      ctx.moveTo(centerX - roadWTop / 2, 0);
+      ctx.lineTo(centerX + roadWTop / 2, 0);
+      ctx.lineTo(centerX + roadWBottom / 2, canvas.height);
+      ctx.lineTo(centerX - roadWBottom / 2, canvas.height);
+      ctx.closePath();
+      const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      grad.addColorStop(0, '#0d2652');
+      grad.addColorStop(1, '#09152f');
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      for (let i = 0; i < 34; i += 1) {
+        const y = ((i * 40 + yRoad) % (canvas.height + 80)) - 40;
+        const t = Math.max(0, y / canvas.height);
+        const w = roadWTop + (roadWBottom - roadWTop) * t;
+        ctx.fillStyle = 'rgba(166,221,255,0.18)';
+        ctx.fillRect(centerX - 2, y, 4, 18 + t * 12);
+        ctx.fillStyle = 'rgba(126,244,210,0.14)';
+        ctx.fillRect(centerX - w / 2 + 4, y, 2, 18 + t * 10);
+        ctx.fillRect(centerX + w / 2 - 6, y, 2, 18 + t * 10);
+      }
+    }
+
+    function draw() {
+      drawRoad();
+
+      for (const t of trails) {
+        const x = lanes[Math.round(t.lane)] * canvas.width;
+        const alpha = Math.max(0, t.life / 22);
+        ctx.fillStyle = 'hsla(' + t.hue + ',90%,68%,' + (alpha * 0.35).toFixed(2) + ')';
+        ctx.fillRect(x - 18, canvas.height - 52 + (22 - t.life), 36, 3);
+      }
+
+      for (const r of rocks) {
+        const z = Math.max(0.08, r.z);
+        const t = 1.8 - z;
+        const x = lanes[r.lane] * canvas.width;
+        const y = canvas.height * (0.24 + t * 0.56);
+        const size = 16 + (1 / z) * 6;
+        ctx.fillStyle = '#d87959';
+        ctx.fillRect(x - size / 2, y - size / 2, size, size);
+        ctx.strokeStyle = '#5a2f24';
+        ctx.strokeRect(x - size / 2, y - size / 2, size, size);
+      }
+
+      const carX = lanes[Math.round(lane)] * canvas.width;
+      const carY = canvas.height - 72;
+      ctx.fillStyle = '#90efff';
+      ctx.fillRect(carX - 22, carY - 24, 44, 48);
+      ctx.fillStyle = '#0f3144';
+      ctx.fillRect(carX - 10, carY - 14, 20, 14);
+      ctx.fillStyle = '#97ffd9';
+      ctx.fillRect(carX - 18, carY + 18, 36, 3);
+    }
+
+    function loop() { update(); draw(); requestAnimationFrame(loop); }
+
+    const keys = {};
+    addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      keys[k] = true;
+      if (k === 'a' || k === 'arrowleft') targetLane = Math.max(0, targetLane - 1);
+      if (k === 'd' || k === 'arrowright') targetLane = Math.min(lanes.length - 1, targetLane + 1);
+    });
+    addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+
+    document.getElementById('newBtn').addEventListener('click', reset);
+
+    try { if (window.RGW && typeof RGW.startGame === 'function') RGW.startGame('neon-drift-overdrive'); } catch {}
+
+    reset();
+    loop();
+  </script>
+  <script src="../music-system.js"></script>
+</body>
+</html>

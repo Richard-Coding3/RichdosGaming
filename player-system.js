@@ -93,6 +93,26 @@
     }
   }
 
+  async function readJsonResponseSafe(res, fallbackMessage) {
+    try {
+      return await res.json();
+    } catch {
+      try {
+        const text = await res.text();
+        const raw = String(text || "").trim();
+        if (!raw) {
+          return { ok: false, error: "Empty response" };
+        }
+        if (raw[0] === "{" || raw[0] === "[") {
+          return safeJsonParse(raw, { ok: false, error: fallbackMessage || "Invalid response" });
+        }
+        return { ok: false, error: raw };
+      } catch {
+        return { ok: false, error: fallbackMessage || "Invalid response" };
+      }
+    }
+  }
+
   const LANG_LABELS = {
     en: "English",
     es: "Espanol",
@@ -661,7 +681,7 @@
     const map = safeJsonParse(localStorage.getItem(ACCOUNTS_KEY), {});
     const account = map && typeof map === "object" ? map[sanitizeName(username)] : null;
     const role = String(account && account.role || "").toLowerCase();
-    return role === "helper" || role === "mod" || role === "admin" || role === "owner";
+    return role === "helper" || role === "judge" || role === "mod" || role === "admin" || role === "owner";
   }
 
   function isModUser(username) {
@@ -1591,7 +1611,7 @@
         url.searchParams.set("target", target);
         url.searchParams.set("role", role);
         const res = await fetch(url.toString(), { cache: "no-store" });
-        const data = await res.json().catch(function () { return { ok: false, error: "Invalid response" }; });
+        const data = await readJsonResponseSafe(res, "Invalid response");
         if (!res.ok || !data || !data.ok) {
           return { ok: false, message: data && (data.error || data.message) ? (data.error || data.message) : "Failed to sync role to server" };
         }
@@ -1603,15 +1623,12 @@
     return { ok: true, message: "Role updated" };
   }
 
-  async function staffSetJudge(targetUsername, makeJudge, ownerPassword) {
+  async function staffSetJudge(targetUsername, makeJudge) {
     const actor = getCurrentUsername();
     const actorIsOwner = isOwnerUser(actor);
     const actorIsHelperPlus = isHelperUser(actor);
     if (!actorIsOwner && !actorIsHelperPlus) {
       return { ok: false, message: "Helper+ required" };
-    }
-    if (actorIsOwner && !ownerPasswordValid(ownerPassword)) {
-      return { ok: false, message: "Invalid owner password" };
     }
 
     const target = sanitizeName(targetUsername || "");
@@ -1643,11 +1660,10 @@
       try {
         const url = new URL("/api/set-admin", location.origin);
         url.searchParams.set("username", actor);
-        url.searchParams.set("password", String(ownerPassword || ""));
         url.searchParams.set("target", target);
         url.searchParams.set("role", nextRole);
         const res = await fetch(url.toString(), { cache: "no-store" });
-        const data = await res.json().catch(function () { return { ok: false, error: "Invalid response" }; });
+        const data = await readJsonResponseSafe(res, "Invalid response");
         if (!res.ok || !data || !data.ok) {
           return { ok: false, message: data && (data.error || data.message) ? (data.error || data.message) : "Failed to sync judge role to server" };
         }
@@ -1672,7 +1688,7 @@
       url.searchParams.set("username", current);
       url.searchParams.set("ts", String(Date.now()));
       const res = await fetch(url.toString(), { cache: "no-store" });
-      const data = await res.json().catch(function () { return { ok: false, error: "Invalid response" }; });
+      const data = await readJsonResponseSafe(res, "Invalid response");
       if (!res.ok || !data || !data.ok) {
         const cached = readModerationStateCache();
         return { ok: false, message: data && (data.error || data.message) ? (data.error || data.message) : "Moderation state unavailable", ipBans: cached.ipBans || [], userIps: cached.userIps || {} };
@@ -1685,7 +1701,7 @@
     }
   }
 
-  async function banTarget(target, reason, hours, password) {
+  async function banTarget(target, reason, hours) {
     const current = getCurrentUsername();
     if (!isOwnerUser(current) && !isAdminUser(current) && !isModUser(current)) {
       return { ok: false, message: "Mod, admin, or owner required" };
@@ -1702,9 +1718,8 @@
       url.searchParams.set("target", String(target).trim());
       url.searchParams.set("reason", String(reason || "").trim());
       url.searchParams.set("hours", String(Math.max(0, Number(hours) || 0)));
-      url.searchParams.set("password", String(password || ""));
       const res = await fetch(url.toString(), { cache: "no-store" });
-      const data = await res.json().catch(function () { return { ok: false, error: "Invalid response" }; });
+      const data = await readJsonResponseSafe(res, "Invalid response");
       if (!res.ok || !data || !data.ok) {
         return { ok: false, message: data && (data.error || data.message) ? (data.error || data.message) : "Ban failed" };
       }
@@ -1714,7 +1729,7 @@
     }
   }
 
-  async function unbanIp(ip, password) {
+  async function unbanIp(ip) {
     const current = getCurrentUsername();
     if (!isOwnerUser(current) && !isAdminUser(current) && !isModUser(current)) {
       return { ok: false, message: "Mod, admin, or owner required" };
@@ -1729,9 +1744,8 @@
       const url = new URL("/api/unban-ip", location.origin);
       url.searchParams.set("username", current);
       url.searchParams.set("ip", String(ip).trim());
-      url.searchParams.set("password", String(password || ""));
       const res = await fetch(url.toString(), { cache: "no-store" });
-      const data = await res.json().catch(function () { return { ok: false, error: "Invalid response" }; });
+      const data = await readJsonResponseSafe(res, "Invalid response");
       if (!res.ok || !data || !data.ok) {
         return { ok: false, message: data && (data.error || data.message) ? (data.error || data.message) : "Unban failed" };
       }
@@ -1779,7 +1793,7 @@
         url.searchParams.set("username", current);
         url.searchParams.set("password", String(password || ""));
         const res = await fetch(url.toString(), { cache: "no-store" });
-        const data = await res.json().catch(function () { return { ok: false, error: "Invalid response" }; });
+        const data = await readJsonResponseSafe(res, "Invalid response");
         if (!res.ok || !data || !data.ok) {
           return { ok: false, message: data && (data.error || data.message) ? (data.error || data.message) : "Server reset failed" };
         }
@@ -1795,20 +1809,31 @@
     const current = getCurrentUsername();
     if (!isOwnerUser(current)) return { ok: false, message: "Owner only" };
     if (!ownerPasswordValid(password)) return { ok: false, message: "Invalid owner password" };
+    const normalized = {
+      title: String((payload && payload.title) || "Weekly Drawing Competition").trim() || "Weekly Drawing Competition",
+      theme: String((payload && payload.theme) || "").trim(),
+      deadline: String((payload && payload.deadline) || "").trim(),
+      host: current,
+      updatedAt: nowIso()
+    };
     if (!isLanHttpMode()) {
-      localStorage.setItem("rgw_weekly_comp_local_v1", JSON.stringify(payload || {}));
+      localStorage.setItem("rgw_weekly_comp_local_v1", JSON.stringify(normalized));
       return { ok: true, message: "Weekly competition saved (local mode)" };
     }
     try {
       const url = new URL("/api/weekly-comp-set", location.origin);
       url.searchParams.set("username", current);
       url.searchParams.set("password", password);
-      url.searchParams.set("title", String((payload && payload.title) || "Weekly Drawing Competition"));
-      url.searchParams.set("theme", String((payload && payload.theme) || ""));
-      url.searchParams.set("deadline", String((payload && payload.deadline) || ""));
+      url.searchParams.set("title", normalized.title);
+      url.searchParams.set("theme", normalized.theme);
+      url.searchParams.set("deadline", normalized.deadline);
       const res = await fetch(url.toString(), { cache: "no-store" });
-      const data = await res.json().catch(function () { return { ok: false, message: "Invalid response" }; });
-      return data;
+      const data = await readJsonResponseSafe(res, "Invalid response");
+      if (!res.ok || !data || !data.ok) {
+        return { ok: false, message: data && (data.error || data.message) ? (data.error || data.message) : "Failed to publish competition" };
+      }
+      localStorage.setItem("rgw_weekly_comp_local_v1", JSON.stringify(normalized));
+      return { ok: true, message: data.message || "Competition published" };
     } catch {
       return { ok: false, message: "Failed to publish competition" };
     }
@@ -1820,10 +1845,17 @@
     }
     try {
       const res = await fetch("/api/weekly-comp?ts=" + Date.now(), { cache: "no-store" });
-      const data = await res.json().catch(function () { return {}; });
-      return (data && data.competition) || {};
+      const data = await readJsonResponseSafe(res, "Invalid response");
+      if (!res.ok || !data || data.ok === false) {
+        return safeJsonParse(localStorage.getItem("rgw_weekly_comp_local_v1"), {});
+      }
+      const competition = (data && data.competition) || {};
+      if (competition && Object.keys(competition).length) {
+        localStorage.setItem("rgw_weekly_comp_local_v1", JSON.stringify(competition));
+      }
+      return competition;
     } catch {
-      return {};
+      return safeJsonParse(localStorage.getItem("rgw_weekly_comp_local_v1"), {});
     }
   }
 
@@ -2615,7 +2647,7 @@
     try {
       const res = await fetch("/api/rooms?ts=" + Date.now(), { cache: "no-store" });
       if (!res.ok) return readRoomsCache();
-      const data = await res.json();
+      const data = await readJsonResponseSafe(res, "Invalid response");
       const rooms = Array.isArray(data.rooms) ? data.rooms : [];
       cacheRooms(rooms);
       return rooms;
@@ -2634,7 +2666,7 @@
       url.searchParams.set("room", clean);
       url.searchParams.set("username", username);
       const res = await fetch(url.toString(), { cache: "no-store" });
-      const data = await res.json().catch(function () { return { ok: false }; });
+      const data = await readJsonResponseSafe(res, "Invalid response");
       if (data && data.ok) {
         setCurrentRoomCode(clean);
       }
@@ -2658,7 +2690,7 @@
       url.searchParams.set("game", cleanGame);
       url.searchParams.set("score", String(Math.floor(score)));
       const res = await fetch(url.toString(), { cache: "no-store" });
-      const data = await res.json().catch(function () { return { ok: false, message: "Invalid response" }; });
+      const data = await readJsonResponseSafe(res, "Invalid response");
       return data;
     } catch {
       return { ok: false, message: "Failed to submit room score" };
@@ -2675,7 +2707,7 @@
       url.searchParams.set("room", cleanRoom);
       url.searchParams.set("game", cleanGame);
       const res = await fetch(url.toString(), { cache: "no-store" });
-      const data = await res.json().catch(function () { return { ok: false, scores: [] }; });
+      const data = await readJsonResponseSafe(res, "Invalid response");
       if (!data || !Array.isArray(data.scores)) {
         return { ok: false, message: "Invalid leaderboard", scores: [] };
       }
@@ -2697,7 +2729,7 @@
       url.searchParams.set("username", username);
       url.searchParams.set("game", cleanGame);
       const res = await fetch(url.toString(), { cache: "no-store" });
-      const data = await res.json().catch(function () { return { ok: false, message: "Invalid response" }; });
+      const data = await readJsonResponseSafe(res, "Invalid response");
       return data;
     } catch {
       return { ok: false, message: "Failed to set game" };
@@ -2716,7 +2748,7 @@
       url.searchParams.set("username", username);
       url.searchParams.set("target", target);
       const res = await fetch(url.toString(), { cache: "no-store" });
-      const data = await res.json().catch(function () { return { ok: false, message: "Invalid response" }; });
+      const data = await readJsonResponseSafe(res, "Invalid response");
       return data;
     } catch {
       return { ok: false, message: "Kick failed" };
