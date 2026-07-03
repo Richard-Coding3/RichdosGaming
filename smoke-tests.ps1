@@ -1,5 +1,7 @@
 param(
-  [string]$BaseUrl = "http://localhost:5501"
+  [string]$BaseUrl = "",
+  [int]$Port = 5501,
+  [switch]$IncludeLan
 )
 
 $ErrorActionPreference = "Stop"
@@ -11,13 +13,22 @@ $pages = @(
   "/shop.html",
   "/inventory.html",
   "/leaderboard.html",
+  "/weekly-competition.html",
   "/messages.html",
   "/updates.html",
   "/help-center.html",
   "/ai-assistant.html",
   "/page-6-party.html",
   "/page-7-minecraft.html",
-  "/games/block-party-arena.html"
+  "/games/block-party-arena.html",
+  "/games/pulse-defender.html",
+  "/games/logic-lights.html",
+  "/games/meteor-sprint.html",
+  "/games/cyber-drift-night.html",
+  "/games/skyline-drift-x.html",
+  "/games/block-rail-rush-3d.html",
+  "/games/crystal-tunnel-3d.html",
+  "/games/sky-cube-assault-3d.html"
 )
 
 $apis = @(
@@ -26,6 +37,28 @@ $apis = @(
 )
 
 $failed = @()
+
+function Get-LanBaseUrl {
+  param([int]$TargetPort)
+
+  try {
+    $ip = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+      Where-Object {
+        $_.IPAddress -notlike '127.*' -and
+        $_.IPAddress -notlike '169.254.*' -and
+        $_.PrefixOrigin -ne 'WellKnown'
+      } |
+      Select-Object -First 1 -ExpandProperty IPAddress
+
+    if ($ip) {
+      return ("http://{0}:{1}" -f $ip, $TargetPort)
+    }
+  } catch {
+    # ignore adapter lookup issues
+  }
+
+  return ""
+}
 
 function Test-Url {
   param(
@@ -47,14 +80,30 @@ function Test-Url {
   }
 }
 
-Write-Output ("Running smoke tests against {0}" -f $BaseUrl)
-
-foreach ($p in $pages) {
-  Test-Url -Url ($BaseUrl + $p) -Kind "PAGE"
+$targets = @()
+if (-not [string]::IsNullOrWhiteSpace($BaseUrl)) {
+  $targets += $BaseUrl.TrimEnd('/')
+} else {
+  $targets += "http://localhost:$Port"
+  if ($IncludeLan.IsPresent) {
+    $lan = Get-LanBaseUrl -TargetPort $Port
+    if (-not [string]::IsNullOrWhiteSpace($lan)) {
+      $targets += $lan
+    } else {
+      Write-Output "WARN [LAN] Could not detect LAN IPv4 address. Skipping LAN smoke target."
+    }
+  }
 }
 
-foreach ($a in $apis) {
-  Test-Url -Url ($BaseUrl + $a) -Kind "API"
+foreach ($target in $targets) {
+  Write-Output ("Running smoke tests against {0}" -f $target)
+  foreach ($p in $pages) {
+    Test-Url -Url ($target + $p) -Kind "PAGE"
+  }
+
+  foreach ($a in $apis) {
+    Test-Url -Url ($target + $a) -Kind "API"
+  }
 }
 
 if ($failed.Count -gt 0) {

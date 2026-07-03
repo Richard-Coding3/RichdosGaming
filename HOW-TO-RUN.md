@@ -54,6 +54,30 @@ New-NetFirewallRule -DisplayName "Richdos Gaming LAN 5501" -Direction Inbound -A
 - Shared leaderboard works when everyone is using the LAN URL from the same running server.
 - `run-lan-server.ps1` serves the folder where the script is located, so it is path-portable.
 
+## Smoke Test (Localhost + LAN)
+Run these to verify pages and APIs on both your PC and your LAN IP.
+
+Test localhost only:
+
+```powershell
+Set-Location D:\simple-shooter
+.\smoke-tests.ps1
+```
+
+Test localhost and detected LAN IP:
+
+```powershell
+Set-Location D:\simple-shooter
+.\smoke-tests.ps1 -IncludeLan
+```
+
+Test a specific LAN URL:
+
+```powershell
+Set-Location D:\simple-shooter
+.\smoke-tests.ps1 -BaseUrl "http://192.168.5.155:5501"
+```
+
 ## Roles, Titles, and Weekly Competition
 - Player titles are shown as stacked labels (role, rank, streak/tag) on the account bar and leaderboard.
 - Owner can set roles in Account -> Owner Controls -> Set Role.

@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="../graphics.css" />
+  <title>Cyber Drift Night</title>
+  <style>
+    body { margin: 0; background: radial-gradient(circle at 15% 10%, #274f80, #070d19 65%); color: #ecf8ff; font-family: Trebuchet MS, sans-serif; }
+    .shell { width: min(920px, 96vw); margin: 14px auto; }
+    .top { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .pill { padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(171, 231, 255, 0.48); background: rgba(6, 21, 38, 0.82); font-weight: 700; }
+    canvas { width: 100%; border: 1px solid rgba(147, 213, 255, 0.55); border-radius: 12px; display: block; box-shadow: 0 16px 30px rgba(0,0,0,.34), 0 0 24px rgba(125,225,255,.2); }
+    .links { margin-top: 10px; }
+    .links a { color: #b6eaff; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <div class="top">
+      <div id="score" class="pill">Score: 0</div>
+      <div id="boost" class="pill">Boost: 100%</div>
+      <div class="pill">Controls: Left/Right steer, Up boost</div>
+    </div>
+    <canvas id="game" width="920" height="540"></canvas>
+    <p class="links"><a href="../page-2-racing.html">Back To Racing</a> | <a href="../index.html">Home</a></p>
+  </main>
+
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('score');
+    const boostEl = document.getElementById('boost');
+
+    const keys = { l: false, r: false, u: false };
+    const player = { x: canvas.width / 2, y: canvas.height - 70, w: 44, h: 70, speed: 6 };
+    const traffic = [];
+    const lanes = [canvas.width * 0.32, canvas.width * 0.5, canvas.width * 0.68];
+    const particles = [];
+
+    let score = 0;
+    let boost = 100;
+    let roadOffset = 0;
+    let spawnTick = 0;
+    let over = false;
+
+    function spawnTraffic() {
+      const lane = Math.floor(Math.random() * lanes.length);
+      traffic.push({ x: lanes[lane], y: -80, w: 42, h: 66, vy: 4.5 + Math.random() * 2.8, color: `hsl(${Math.floor(Math.random() * 360)} 78% 62%)` });
+    }
+
+    function hit(a, b) {
+      return a.x - a.w / 2 < b.x + b.w / 2 && a.x + a.w / 2 > b.x - b.w / 2 && a.y - a.h / 2 < b.y + b.h / 2 && a.y + a.h / 2 > b.y - b.h / 2;
+    }
+
+    function emitTail(strength) {
+      particles.push({ x: player.x + (Math.random() * 12 - 6), y: player.y + 28, vy: 1 + Math.random() * 1.8 + strength * 0.06, life: 22, size: 2 + Math.random() * 3 });
+    }
+
+    function update() {
+      if (over) return;
+
+      if (keys.l) player.x -= player.speed;
+      if (keys.r) player.x += player.speed;
+      player.x = Math.max(canvas.width * 0.24, Math.min(canvas.width * 0.76, player.x));
+
+      const boosting = keys.u && boost > 0;
+      const speedMul = boosting ? 1.55 : 1;
+      if (boosting) boost = Math.max(0, boost - 0.45);
+      else boost = Math.min(100, boost + 0.22);
+
+      roadOffset += 7.2 * speedMul;
+      score += boosting ? 2 : 1;
+      emitTail(boosting ? 10 : 4);
+
+      spawnTick += 1;
+      if (spawnTick > (boosting ? 20 : 28)) {
+        spawnTraffic();
+        spawnTick = 0;
+      }
+
+      for (let i = traffic.length - 1; i >= 0; i--) {
+        const car = traffic[i];
+        car.y += car.vy * speedMul;
+        if (car.y > canvas.height + 120) {
+          traffic.splice(i, 1);
+          score += 6;
+          continue;
+        }
+        if (hit(player, car)) {
+          over = true;
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.y += p.vy;
+        p.life -= 1;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      scoreEl.textContent = `Score: ${score}`;
+      boostEl.textContent = `Boost: ${Math.round(boost)}%`;
+    }
+
+    function drawRoad() {
+      ctx.fillStyle = '#111f33';
+      ctx.fillRect(canvas.width * 0.24, 0, canvas.width * 0.52, canvas.height);
+      ctx.fillStyle = 'rgba(121,229,255,.2)';
+      ctx.fillRect(canvas.width * 0.24, 0, 4, canvas.height);
+      ctx.fillRect(canvas.width * 0.76 - 4, 0, 4, canvas.height);
+
+      ctx.fillStyle = '#ebf9ff';
+      for (let y = -70 + (roadOffset % 70); y < canvas.height; y += 70) {
+        ctx.fillRect(canvas.width * 0.5 - 4, y, 8, 40);
+      }
+    }
+
+    function drawCar(x, y, w, h, color) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = color;
+      ctx.fillRect(-w / 2, -h / 2, w, h);
+      ctx.fillStyle = '#dff6ff';
+      ctx.fillRect(-w / 2 + 7, -h / 2 + 9, w - 14, 18);
+      ctx.fillStyle = '#070d16';
+      ctx.fillRect(-w / 2 + 5, -h / 2 + 6, 7, 16);
+      ctx.fillRect(w / 2 - 12, -h / 2 + 6, 7, 16);
+      ctx.fillRect(-w / 2 + 5, h / 2 - 21, 7, 16);
+      ctx.fillRect(w / 2 - 12, h / 2 - 21, 7, 16);
+      ctx.restore();
+    }
+
+    function draw() {
+      const bg = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      bg.addColorStop(0, '#183a61');
+      bg.addColorStop(1, '#08101d');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      drawRoad();
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      for (const p of particles) {
+        ctx.fillStyle = `rgba(131,245,255,${Math.max(0, p.life / 26)})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      for (const t of traffic) drawCar(t.x, t.y, t.w, t.h, t.color);
+      drawCar(player.x, player.y, player.w, player.h, '#67dbb2');
+
+      if (over) {
+        ctx.fillStyle = 'rgba(6, 12, 22, 0.72)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 40px Trebuchet MS';
+        ctx.fillText('Crash!', canvas.width / 2 - 70, canvas.height / 2 - 10);
+        ctx.font = '700 20px Trebuchet MS';
+        ctx.fillText('Press R to restart', canvas.width / 2 - 82, canvas.height / 2 + 24);
+      }
+    }
+
+    function reset() {
+      traffic.length = 0;
+      particles.length = 0;
+      score = 0;
+      boost = 100;
+      roadOffset = 0;
+      spawnTick = 0;
+      over = false;
+      player.x = canvas.width / 2;
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    addEventListener('keydown', e => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.l = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.r = true;
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.u = true;
+      if (e.code === 'KeyR' && over) reset();
+    });
+
+    addEventListener('keyup', e => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.l = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.r = false;
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.u = false;
+    });
+
+    loop();
+  </script>
+  <script src="../player-system.js"></script>
+  <script src="../music-system.js"></script>
+</body>
+</html>

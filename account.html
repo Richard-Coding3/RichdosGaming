@@ -190,8 +190,14 @@
         <div class="glass-strip">
           <input id="compTitle" class="input" type="text" maxlength="80" placeholder="Weekly comp title" />
           <input id="compTheme" class="input" type="text" maxlength="80" placeholder="Theme" />
-          <input id="compDeadline" class="input" type="text" maxlength="40" placeholder="Deadline (e.g. Sunday 8PM)" />
+          <input id="compDeadline" class="input" type="datetime-local" step="60" placeholder="Deadline (date + time)" />
           <button id="compPublishBtn" class="btn" type="button">Publish Weekly Competition</button>
+        </div>
+        <div class="glass-strip">
+          <button id="compPlus15Btn" class="btn" type="button">+15 min</button>
+          <button id="compPlus30Btn" class="btn" type="button">+30 min</button>
+          <button id="compPlus60Btn" class="btn" type="button">+60 min</button>
+          <button id="compPlus1440Btn" class="btn" type="button">+1 day</button>
         </div>
         <div class="glass-strip">
           <button id="ownerResetBoardBtn" class="btn" type="button">Reset Leaderboard</button>
@@ -811,6 +817,25 @@
       document.getElementById('ownerStatus').textContent = result.message || '';
       if (result.ok) loadCurrent();
     });
+
+    function setDeadlineOffset(inputId, minutesToAdd) {
+      const el = document.getElementById(inputId);
+      if (!el) return;
+      const now = new Date();
+      now.setSeconds(0, 0);
+      now.setMinutes(now.getMinutes() + Number(minutesToAdd || 0));
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      el.value = `${y}-${m}-${d}T${hh}:${mm}`;
+    }
+
+    document.getElementById('compPlus15Btn').addEventListener('click', () => setDeadlineOffset('compDeadline', 15));
+    document.getElementById('compPlus30Btn').addEventListener('click', () => setDeadlineOffset('compDeadline', 30));
+    document.getElementById('compPlus60Btn').addEventListener('click', () => setDeadlineOffset('compDeadline', 60));
+    document.getElementById('compPlus1440Btn').addEventListener('click', () => setDeadlineOffset('compDeadline', 1440));
 
     document.getElementById('compPublishBtn').addEventListener('click', async () => {
       const pass = document.getElementById('ownerSetPass').value;

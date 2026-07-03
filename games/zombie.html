@@ -7,18 +7,20 @@
 	<title>Zombie Apocalypse Shooter</title>
 	<style>
 		body { margin: 0; padding-bottom: 76px; background: radial-gradient(circle at 20% 10%, #3a1f1f, #110b10 58%); color: #f6f8ff; font-family: Trebuchet MS, sans-serif; }
+		body::before { content: ""; position: fixed; inset: 0; pointer-events: none; background: radial-gradient(circle at 14% 12%, rgba(255, 110, 110, 0.14), transparent 36%), radial-gradient(circle at 80% 6%, rgba(123, 220, 255, 0.1), transparent 34%); }
+		body::after { content: ""; position: fixed; inset: 0; pointer-events: none; background: repeating-linear-gradient(180deg, rgba(255,255,255,0.02) 0, rgba(255,255,255,0.02) 1px, transparent 1px, transparent 7px); mix-blend-mode: soft-light; }
 		.shell { width: min(96vw, 1080px); margin: 16px auto; }
 		.top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
 		.top a { color: #c3e8ff; font-weight: 700; }
 		.row { display: grid; grid-template-columns: minmax(250px, 340px) 1fr; gap: 12px; }
-		.panel { background: linear-gradient(180deg, rgba(32, 14, 18, 0.94), rgba(17, 9, 13, 0.94)); border: 1px solid rgba(255, 158, 158, 0.45); border-radius: 10px; padding: 10px; min-height: 0; }
+		.panel { background: linear-gradient(180deg, rgba(32, 14, 18, 0.94), rgba(17, 9, 13, 0.94)); border: 1px solid rgba(255, 158, 158, 0.45); border-radius: 10px; padding: 10px; min-height: 0; box-shadow: 0 14px 30px rgba(0,0,0,.35), 0 0 26px rgba(255,122,122,.08); }
 		#startMenu h2 { margin: 0 0 8px; }
 		.grid { display: grid; gap: 8px; }
 		label { display: block; font-size: 12px; color: #ffd5d5; }
 		select, button { width: 100%; border: 1px solid rgba(255, 187, 187, 0.5); border-radius: 8px; background: #3f2027; color: #fff0f0; padding: 8px; font-weight: 700; }
 		button:hover { filter: brightness(1.08); }
 		#saveStats { font-size: 12px; color: #ffe7cc; min-height: 34px; }
-		#gameCanvas { width: 100%; height: auto; max-height: min(72vh, 640px); background: radial-gradient(circle at 50% 20%, #2a1d24, #0f0a0f 64%); border: 1px solid rgba(183, 225, 255, 0.35); border-radius: 10px; }
+		#gameCanvas { width: 100%; height: auto; max-height: min(72vh, 640px); background: radial-gradient(circle at 50% 20%, #2a1d24, #0f0a0f 64%); border: 1px solid rgba(183, 225, 255, 0.35); border-radius: 10px; box-shadow: 0 0 24px rgba(120, 230, 255, 0.12), inset 0 0 32px rgba(255, 130, 130, 0.08); }
 		.tutorial { position: fixed; inset: 0; background: rgba(9, 5, 7, 0.78); display: grid; place-items: center; z-index: 9998; }
 		.tutorial-card { width: min(92vw, 640px); background: #1f1420; border: 1px solid rgba(255, 190, 190, 0.55); border-radius: 10px; padding: 16px; }
 		.tutorial-card h3 { margin: 0 0 8px; }

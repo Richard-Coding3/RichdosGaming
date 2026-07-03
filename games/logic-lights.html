@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="../graphics.css" />
+  <title>Logic Lights</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Trebuchet MS, sans-serif; background: radial-gradient(circle at 20% 0%, #5c4ea0, #110c25 68%); color: #f6efff; }
+    main { width: min(760px, 95vw); margin: 20px auto; }
+    .panel { border: 1px solid rgba(227, 188, 255, 0.5); border-radius: 12px; background: rgba(21, 10, 37, 0.82); padding: 12px; margin-bottom: 12px; }
+    #grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .cell { height: 78px; border-radius: 10px; border: 1px solid rgba(243, 218, 255, 0.38); background: rgba(95, 66, 130, 0.58); cursor: pointer; }
+    .cell.on { background: linear-gradient(135deg, #ffe59e, #ff8ac9); box-shadow: 0 0 18px rgba(255, 176, 224, 0.6); }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    button, a { text-decoration: none; border: 1px solid rgba(230, 196, 255, 0.58); color: #fff5ff; background: rgba(44, 19, 76, 0.86); border-radius: 10px; padding: 8px 10px; font: 700 13px Trebuchet MS, sans-serif; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="panel">
+      <h1>Logic Lights</h1>
+      <p>Turn every tile on. Clicking one tile toggles nearby tiles too.</p>
+      <p id="hud">Moves: 0 | Best: -</p>
+    </section>
+
+    <section class="panel">
+      <div id="grid"></div>
+      <div class="actions">
+        <button id="newGame" type="button">New Puzzle</button>
+        <a href="../page-3-puzzle.html">Back To Puzzle Page</a>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const SIZE = 4;
+    const grid = document.getElementById('grid');
+    const hud = document.getElementById('hud');
+    const BEST_KEY = 'rgw_logic_lights_best_v1';
+    let board = [];
+    let moves = 0;
+
+    function idx(r, c) { return r * SIZE + c; }
+
+    function toggle(r, c) {
+      if (r < 0 || c < 0 || r >= SIZE || c >= SIZE) return;
+      board[idx(r, c)] = !board[idx(r, c)];
+    }
+
+    function clickCell(r, c) {
+      toggle(r, c);
+      toggle(r - 1, c);
+      toggle(r + 1, c);
+      toggle(r, c - 1);
+      toggle(r, c + 1);
+      moves += 1;
+      render();
+      if (board.every(Boolean)) {
+        const bestNow = Number(localStorage.getItem(BEST_KEY) || 0);
+        if (!bestNow || moves < bestNow) localStorage.setItem(BEST_KEY, String(moves));
+        setTimeout(() => alert('Solved in ' + moves + ' moves!'), 50);
+      }
+    }
+
+    function scramble() {
+      board = Array.from({ length: SIZE * SIZE }, () => true);
+      for (let i = 0; i < 20; i += 1) {
+        const r = Math.floor(Math.random() * SIZE);
+        const c = Math.floor(Math.random() * SIZE);
+        toggle(r, c);
+        toggle(r - 1, c);
+        toggle(r + 1, c);
+        toggle(r, c - 1);
+        toggle(r, c + 1);
+      }
+      moves = 0;
+      render();
+    }
+
+    function render() {
+      const best = Number(localStorage.getItem(BEST_KEY) || 0);
+      hud.textContent = `Moves: ${moves} | Best: ${best ? best : '-'}`;
+      grid.innerHTML = board.map((on, i) => {
+        const r = Math.floor(i / SIZE);
+        const c = i % SIZE;
+        return `<button class="cell ${on ? 'on' : ''}" data-r="${r}" data-c="${c}" aria-label="Tile ${i + 1}"></button>`;
+      }).join('');
+      grid.querySelectorAll('.cell').forEach(btn => {
+        btn.addEventListener('click', () => clickCell(Number(btn.dataset.r), Number(btn.dataset.c)));
+      });
+    }
+
+    document.getElementById('newGame').addEventListener('click', scramble);
+    scramble();
+  </script>
+  <script src="../player-system.js"></script>
+  <script src="../music-system.js"></script>
+</body>
+</html>

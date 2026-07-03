@@ -3,16 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="../graphics.css" />
   <title>Neon Runner 3D</title>
   <style>
     *{box-sizing:border-box}
     body{margin:0;background:radial-gradient(circle at 30% 20%,#1d2b5f,#070b16 60%);color:#e8fbff;font-family:Verdana,sans-serif;overflow:hidden}
+    body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 20% 14%,rgba(128,240,255,.2),transparent 42%),radial-gradient(circle at 80% 0%,rgba(255,124,186,.15),transparent 36%)}
+    body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(255,255,255,.03) 0,rgba(255,255,255,.03) 1px,transparent 1px,transparent 6px);mix-blend-mode:soft-light}
     #hud{position:fixed;left:12px;top:12px;background:rgba(3,12,24,.72);padding:8px 10px;border:1px solid rgba(106,236,255,.5);border-radius:10px;font-weight:700}
     #tips{position:fixed;right:12px;top:12px;background:rgba(3,12,24,.72);padding:8px 10px;border-radius:10px;border:1px solid rgba(106,236,255,.35)}
     .lane{position:absolute;bottom:0;width:34%;height:100vh;border-left:1px solid rgba(127,227,255,.18);border-right:1px solid rgba(127,227,255,.18)}
     #l1{left:0}#l2{left:33%}#l3{left:66%}
     #player{position:fixed;bottom:70px;width:70px;height:80px;background:linear-gradient(180deg,#7cf7ff,#1f99c9);clip-path:polygon(50% 0,100% 100%,0 100%);filter:drop-shadow(0 0 16px #7cf7ff);transition:left .08s linear;left:calc(50% - 35px)}
     .obs{position:fixed;width:64px;height:70px;background:linear-gradient(160deg,#ff8f77,#b12253);border:1px solid rgba(255,228,219,.55);transform:skewY(-10deg)}
+    .trail{position:fixed;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle,#8ff6ff,rgba(143,246,255,.08));pointer-events:none;mix-blend-mode:screen}
     #end{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,8,18,.78)}
     #endBox{background:rgba(10,18,35,.95);border:1px solid rgba(139,236,255,.5);padding:18px;border-radius:12px;text-align:center}
     button{cursor:pointer;border:none;padding:9px 14px;border-radius:10px;background:#54d6ff;color:#07253b;font-weight:800}
@@ -42,6 +46,7 @@
     });
 
     const obstacles=[];
+    const trails=[];
     function spawn(){
       const o=document.createElement('div');
       o.className='obs';
@@ -69,6 +74,23 @@
       if(t%220===0) speed=Math.min(10.8, speed+0.35);
       score+=1;
       hud.textContent=`Score: ${score} | Speed: ${speed.toFixed(1)}x`;
+
+      const tp=document.createElement('div');
+      tp.className='trail';
+      tp.style.left=`calc(${lanes[lane]}% - 7px)`;
+      tp.style.top=(window.innerHeight-72)+'px';
+      tp.style.opacity='0.55';
+      document.body.appendChild(tp);
+      trails.push({el:tp,life:18});
+
+      for(let k=trails.length-1;k>=0;k--){
+        const tr=trails[k];
+        tr.life-=1;
+        tr.el.style.opacity=String(Math.max(0,tr.life/18));
+        tr.el.style.transform=`scale(${0.65+(18-tr.life)*0.03})`;
+        if(tr.life<=0){tr.el.remove();trails.splice(k,1);}
+      }
+
       for(let i=obstacles.length-1;i>=0;i--){
         const o=obstacles[i];
         let y=Number(o.dataset.y)+speed;
@@ -85,5 +107,6 @@
     loop();
   </script>
   <script src="../player-system.js"></script>
+  <script src="../music-system.js"></script>
 </body>
 </html>

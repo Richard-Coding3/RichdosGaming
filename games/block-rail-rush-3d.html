@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="../graphics.css" />
   <title>Block Rail Rush 3D</title>
   <style>
-    body { margin: 0; background: #090f19; color: #eef9ff; font-family: Trebuchet MS, sans-serif; overflow: hidden; }
+    body { margin: 0; background: radial-gradient(circle at 30% 10%, #1d3458, #090f19 62%); color: #eef9ff; font-family: Trebuchet MS, sans-serif; overflow: hidden; }
     #hud { position: fixed; left: 10px; top: 10px; background: rgba(8,18,30,.85); border: 1px solid rgba(170,220,255,.3); border-radius: 10px; padding: 8px 10px; font-weight: 700; }
     #help { position: fixed; right: 10px; top: 10px; background: rgba(8,18,30,.85); border: 1px solid rgba(170,220,255,.3); border-radius: 10px; padding: 8px 10px; }
     canvas { width: 100vw; height: 100vh; display: block; }
@@ -26,12 +27,25 @@
     let dist = 0, coins = 0;
     const lanes = [0.3, 0.5, 0.7];
     const items = [];
+    const particles = [];
+
+    function resetGame() {
+      lane = 1;
+      yVel = 0;
+      jump = 0;
+      alive = true;
+      dist = 0;
+      coins = 0;
+      items.length = 0;
+      particles.length = 0;
+      draw();
+    }
 
     addEventListener('keydown', e => {
       if (e.key === 'ArrowLeft' || e.key === 'a') lane = Math.max(0, lane - 1);
       if (e.key === 'ArrowRight' || e.key === 'd') lane = Math.min(2, lane + 1);
       if ((e.key === ' ' || e.key === 'ArrowUp') && jump <= 0) yVel = 12;
-      if (!alive && e.key.toLowerCase() === 'r') location.reload();
+      if (!alive && e.key.toLowerCase() === 'r') resetGame();
     });
 
     function sp() {
@@ -40,6 +54,14 @@
 
     function draw() {
       x.fillStyle = '#0d1b2d'; x.fillRect(0, 0, c.width, c.height);
+
+      x.fillStyle = 'rgba(146,232,255,.35)';
+      for (let i = 0; i < 36; i += 1) {
+        const sx = (i * 137 + dist * 1.2) % c.width;
+        const sy = (i * 89) % c.height;
+        x.fillRect(sx, sy, 2, 2);
+      }
+
       x.fillStyle = '#2f5f3d';
       x.beginPath();
       x.moveTo(c.width * 0.18, c.height);
@@ -63,10 +85,29 @@
 
         if (it.z < 0.11) {
           const hit = Math.abs(ix - px) < 32 && jump < 26;
-          if (it.type === 'coin' && hit) coins += 1;
-          if (it.type === 'rock' && hit) { alive = false; hud.textContent = 'You crashed! Distance: ' + dist + ' | Coins: ' + coins + ' (Press R)'; }
+          if (it.type === 'coin' && hit) {
+            coins += 1;
+            particles.push({ x: ix, y: iy, life: 18, color: '#ffe17e' });
+          }
+          if (it.type === 'rock' && hit) {
+            alive = false;
+            hud.textContent = 'You crashed! Distance: ' + dist + ' | Coins: ' + coins + ' (Press R)';
+            for (let p = 0; p < 10; p += 1) particles.push({ x: ix + (Math.random() * 24 - 12), y: iy + (Math.random() * 24 - 12), life: 22, color: '#ff9f7e' });
+          }
           items.splice(i, 1);
         }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i -= 1) {
+        const p = particles[i];
+        p.life -= 1;
+        x.globalAlpha = Math.max(0, p.life / 22);
+        x.fillStyle = p.color;
+        x.beginPath();
+        x.arc(p.x, p.y - (22 - p.life) * 0.7, 2 + (22 - p.life) * 0.15, 0, Math.PI * 2);
+        x.fill();
+        x.globalAlpha = 1;
+        if (p.life <= 0) particles.splice(i, 1);
       }
 
       dist += 1;
@@ -78,5 +119,9 @@
     }
     draw();
   </script>
+  <script src="../player-system.js"></script>
+  <script src="../music-system.js"></script>
 </body>
 </html>
+
+

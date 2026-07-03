@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="../graphics.css" />
+  <title>Pulse Defender</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: radial-gradient(circle at 20% 10%, #2c5aa8, #071125 65%); color: #eef7ff; font-family: Trebuchet MS, sans-serif; }
+    #wrap { width: min(920px, 96vw); margin: 14px auto; }
+    #hud { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .pill { padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(164, 226, 255, 0.5); background: rgba(4, 18, 35, 0.78); font-weight: 700; }
+    canvas { width: 100%; border-radius: 12px; display: block; background: linear-gradient(180deg, #0b1a2f, #091225); }
+    .actions { margin-top: 10px; display: flex; gap: 8px; }
+    .actions a, .actions button { text-decoration: none; border: 1px solid rgba(172, 230, 255, 0.6); color: #ecf9ff; background: rgba(8, 25, 43, 0.86); border-radius: 10px; padding: 8px 10px; font: 700 13px Trebuchet MS, sans-serif; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <main id="wrap">
+    <div id="hud">
+      <div class="pill" id="score">Score: 0</div>
+      <div class="pill" id="lives">Lives: 3</div>
+      <div class="pill" id="wave">Wave: 1</div>
+      <div class="pill">Move: A/D or Arrows | Shoot: Space</div>
+    </div>
+    <canvas id="game" width="920" height="540"></canvas>
+    <div class="actions">
+      <a href="../page-1-shooting.html">Back To Shooting Page</a>
+      <button id="restart" type="button">Restart</button>
+    </div>
+  </main>
+
+  <script>
+    const c = document.getElementById('game');
+    const x = c.getContext('2d');
+    const scoreEl = document.getElementById('score');
+    const livesEl = document.getElementById('lives');
+    const waveEl = document.getElementById('wave');
+
+    const keys = { l: false, r: false, shoot: false };
+    const player = { x: c.width / 2 - 20, y: c.height - 46, w: 40, h: 20, speed: 6, cool: 0 };
+    const shots = [];
+    const bots = [];
+    let lives = 3;
+    let score = 0;
+    let wave = 1;
+    let tick = 0;
+    let over = false;
+
+    function reset() {
+      shots.length = 0;
+      bots.length = 0;
+      player.x = c.width / 2 - 20;
+      player.cool = 0;
+      lives = 3;
+      score = 0;
+      wave = 1;
+      tick = 0;
+      over = false;
+      loop();
+    }
+
+    function spawnBot() {
+      const speed = 1.2 + wave * 0.22;
+      bots.push({ x: Math.random() * (c.width - 28), y: -30, w: 28, h: 20, vy: speed + Math.random() * 1.5 });
+    }
+
+    function collide(a, b) {
+      return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    }
+
+    function draw() {
+      x.clearRect(0, 0, c.width, c.height);
+      x.fillStyle = '#12315e';
+      for (let i = 0; i < 40; i += 1) {
+        x.fillRect((i * 119 + tick * 0.8) % c.width, (i * 73) % c.height, 2, 2);
+      }
+
+      x.fillStyle = '#78dfff';
+      x.fillRect(player.x, player.y, player.w, player.h);
+
+      x.fillStyle = '#ffd278';
+      shots.forEach(s => x.fillRect(s.x, s.y, s.w, s.h));
+
+      bots.forEach(b => {
+        x.fillStyle = '#ff7892';
+        x.fillRect(b.x, b.y, b.w, b.h);
+      });
+
+      if (over) {
+        x.fillStyle = 'rgba(5, 12, 22, 0.72)';
+        x.fillRect(0, 0, c.width, c.height);
+        x.fillStyle = '#ffffff';
+        x.font = '800 40px Trebuchet MS';
+        x.fillText('Game Over', c.width / 2 - 110, c.height / 2 - 12);
+        x.font = '700 20px Trebuchet MS';
+        x.fillText('Press Restart', c.width / 2 - 68, c.height / 2 + 24);
+      }
+    }
+
+    function updateHud() {
+      scoreEl.textContent = `Score: ${score}`;
+      livesEl.textContent = `Lives: ${lives}`;
+      waveEl.textContent = `Wave: ${wave}`;
+    }
+
+    function loop() {
+      if (over) {
+        draw();
+        return;
+      }
+      tick += 1;
+
+      if (keys.l) player.x -= player.speed;
+      if (keys.r) player.x += player.speed;
+      player.x = Math.max(0, Math.min(c.width - player.w, player.x));
+
+      if (player.cool > 0) player.cool -= 1;
+      if (keys.shoot && player.cool <= 0) {
+        shots.push({ x: player.x + player.w / 2 - 2, y: player.y - 10, w: 4, h: 10, vy: -8 });
+        player.cool = 9;
+      }
+
+      if (tick % Math.max(16, 70 - wave * 4) === 0) spawnBot();
+      if (tick % 700 === 0) wave += 1;
+
+      for (let i = shots.length - 1; i >= 0; i -= 1) {
+        const s = shots[i];
+        s.y += s.vy;
+        if (s.y < -14) shots.splice(i, 1);
+      }
+
+      for (let i = bots.length - 1; i >= 0; i -= 1) {
+        const b = bots[i];
+        b.y += b.vy;
+        if (b.y > c.height + 30) {
+          bots.splice(i, 1);
+          lives -= 1;
+          if (lives <= 0) over = true;
+          continue;
+        }
+
+        for (let j = shots.length - 1; j >= 0; j -= 1) {
+          if (collide(b, shots[j])) {
+            bots.splice(i, 1);
+            shots.splice(j, 1);
+            score += 10;
+            break;
+          }
+        }
+      }
+
+      updateHud();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.l = true;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.r = true;
+      if (e.key === ' ') { keys.shoot = true; e.preventDefault(); }
+    });
+
+    document.addEventListener('keyup', e => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.l = false;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.r = false;
+      if (e.key === ' ') keys.shoot = false;
+    });
+
+    document.getElementById('restart').addEventListener('click', reset);
+    loop();
+  </script>
+  <script src="../player-system.js"></script>
+  <script src="../music-system.js"></script>
+</body>
+</html>

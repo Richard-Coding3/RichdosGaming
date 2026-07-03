@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="graphics.css" />
+  <title>Weekly Competition - Richdos Gaming</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="hub">
+    <header class="hero">
+      <p class="brand">Richdos Gaming Website</p>
+      <h1>Weekly Competition</h1>
+      <p class="tag">Shared weekly event for everyone on your LAN server.</p>
+    </header>
+
+    <section class="about">
+      <h2>Quick Links</h2>
+      <p>
+        <a href="index.html">Home</a> |
+        <a href="account.html">Account</a> |
+        <a href="leaderboard.html">Leaderboard</a> |
+        <a href="updates.html">Updates</a>
+      </p>
+      <p id="weeklyMeta">Loading weekly competition...</p>
+    </section>
+
+    <section class="about stack">
+      <article class="mini-card">
+        <h2 id="compTitleText">No competition published</h2>
+        <p id="compThemeText" class="meta">Theme: -</p>
+        <p id="compDeadlineText" class="meta">Deadline: -</p>
+        <p id="compTimerText" class="meta">Time left: -</p>
+      </article>
+
+      <article class="mini-card">
+        <h2>How To Join</h2>
+        <ul class="member-list">
+          <li>1. Build your game art/video/screenshot based on the theme.</li>
+          <li>2. Post your result in Messages or show it to your room members.</li>
+          <li>3. Owner reviews entries and announces winners in Updates.</li>
+        </ul>
+      </article>
+
+      <article id="ownerPublishCard" class="mini-card" style="display:none">
+        <h2>Owner Publish</h2>
+        <p class="meta">Publish this week's event directly from this page.</p>
+        <input id="ownerTitle" class="input" type="text" maxlength="80" placeholder="Competition title" />
+        <input id="ownerTheme" class="input" type="text" maxlength="120" placeholder="Theme (for example: Ocean Build Battle)" />
+        <input id="ownerDeadline" class="input" type="datetime-local" step="60" placeholder="Deadline (date + time)" />
+        <p>
+          <button id="ownerDeadline15" class="btn" type="button">+15 min</button>
+          <button id="ownerDeadline30" class="btn" type="button">+30 min</button>
+          <button id="ownerDeadline60" class="btn" type="button">+60 min</button>
+          <button id="ownerDeadline1440" class="btn" type="button">+1 day</button>
+        </p>
+        <input id="ownerPass" class="input" type="password" maxlength="40" placeholder="Owner password" />
+        <button id="ownerPublishBtn" class="btn" type="button">Publish Weekly Competition</button>
+        <p id="ownerStatus" class="meta"></p>
+      </article>
+    </section>
+  </main>
+
+  <script src="player-system.js"></script>
+  <script>
+    function esc(text) {
+      return String(text || "").replace(/[&<>\"]/g, function (c) {
+        if (c === "&") return "&amp;";
+        if (c === "<") return "&lt;";
+        if (c === ">") return "&gt;";
+        return "&quot;";
+      });
+    }
+
+    function parseDeadline(raw) {
+      const text = String(raw || "").trim();
+      if (!text) return null;
+      const parsed = new Date(text);
+      if (Number.isNaN(parsed.getTime())) return null;
+      return parsed;
+    }
+
+    function toDateTimeLocalValue(raw) {
+      const dt = parseDeadline(raw);
+      if (!dt) return "";
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const d = String(dt.getDate()).padStart(2, '0');
+      const hh = String(dt.getHours()).padStart(2, '0');
+      const mm = String(dt.getMinutes()).padStart(2, '0');
+      return `${y}-${m}-${d}T${hh}:${mm}`;
+    }
+
+    function formatTimeLeft(deadlineText) {
+      const dt = parseDeadline(deadlineText);
+      if (!dt) return "Not set";
+      const diff = dt.getTime() - Date.now();
+      if (diff <= 0) return "Closed";
+      const totalMin = Math.floor(diff / 60000);
+      const days = Math.floor(totalMin / 1440);
+      const hours = Math.floor((totalMin % 1440) / 60);
+      const mins = totalMin % 60;
+      if (days > 0) return `${days}d ${hours}h ${mins}m`;
+      if (hours > 0) return `${hours}h ${mins}m`;
+      return `${mins}m`;
+    }
+
+    function setOwnerDeadlineOffset(minutesToAdd) {
+      const input = document.getElementById('ownerDeadline');
+      if (!input) return;
+      const now = new Date();
+      now.setSeconds(0, 0);
+      now.setMinutes(now.getMinutes() + Number(minutesToAdd || 0));
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      input.value = `${y}-${m}-${d}T${hh}:${mm}`;
+    }
+
+    async function renderCompetition() {
+      await RGW.syncCurrentAccountFromLan();
+      const user = RGW.getAccount();
+      const comp = await RGW.getWeeklyCompetition();
+
+      const title = String((comp && comp.title) || "").trim();
+      const theme = String((comp && comp.theme) || "").trim();
+      const deadline = String((comp && comp.deadline) || "").trim();
+
+      document.getElementById('weeklyMeta').textContent = `Player: ${user.username} | LAN mode: ${location.protocol.indexOf('http') === 0 ? 'on' : 'off (local file mode)'}`;
+      document.getElementById('compTitleText').textContent = title || 'No competition published';
+      document.getElementById('compThemeText').textContent = `Theme: ${theme || '-'}`;
+      document.getElementById('compDeadlineText').textContent = `Deadline: ${deadline || '-'}`;
+      document.getElementById('compTimerText').textContent = `Time left: ${formatTimeLeft(deadline)}`;
+
+      if (RGW.isOwnerUser && RGW.isOwnerUser(user.username)) {
+        const ownerCard = document.getElementById('ownerPublishCard');
+        ownerCard.style.display = 'block';
+        document.getElementById('ownerTitle').value = title;
+        document.getElementById('ownerTheme').value = theme;
+        document.getElementById('ownerDeadline').value = toDateTimeLocalValue(deadline);
+      }
+    }
+
+    async function publishCompetition() {
+      const payload = {
+        title: document.getElementById('ownerTitle').value.trim() || 'Weekly Drawing Competition',
+        theme: document.getElementById('ownerTheme').value.trim(),
+        deadline: document.getElementById('ownerDeadline').value.trim()
+      };
+      const pass = document.getElementById('ownerPass').value;
+      const result = await RGW.setWeeklyCompetition(payload, pass);
+      document.getElementById('ownerStatus').textContent = esc(result.message || (result.ok ? 'Published' : 'Publish failed'));
+      if (result.ok) {
+        document.getElementById('ownerPass').value = '';
+        await renderCompetition();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      const btn = document.getElementById('ownerPublishBtn');
+      if (btn) {
+        btn.addEventListener('click', publishCompetition);
+      }
+      const b15 = document.getElementById('ownerDeadline15');
+      const b30 = document.getElementById('ownerDeadline30');
+      const b60 = document.getElementById('ownerDeadline60');
+      const b1440 = document.getElementById('ownerDeadline1440');
+      if (b15) b15.addEventListener('click', function () { setOwnerDeadlineOffset(15); });
+      if (b30) b30.addEventListener('click', function () { setOwnerDeadlineOffset(30); });
+      if (b60) b60.addEventListener('click', function () { setOwnerDeadlineOffset(60); });
+      if (b1440) b1440.addEventListener('click', function () { setOwnerDeadlineOffset(1440); });
+      renderCompetition();
+      setInterval(function () {
+        const deadlineText = document.getElementById('compDeadlineText').textContent.replace(/^Deadline:\s*/, '');
+        document.getElementById('compTimerText').textContent = `Time left: ${formatTimeLeft(deadlineText)}`;
+      }, 30000);
+    });
+  </script>
+  <script src="music-system.js"></script>
+</body>
+</html>

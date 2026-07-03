@@ -7,6 +7,8 @@
   let audioCtx = null;
   let noiseBuffer = null;
   let musicTimer = null;
+  let masterIn = null;
+  let masterOut = null;
   let step = 0;
   let loopCount = 0;
   let phraseShift = 0;
@@ -257,7 +259,7 @@
     if (path.indexOf("page-1-shooting") >= 0 || path.indexOf("/games/zombie") >= 0 || path.indexOf("/games/bot-strike") >= 0 || path.indexOf("/games/laser-gauntlet") >= 0 || path.indexOf("/games/sky-blitz") >= 0 || path.indexOf("/games/tank-blitz") >= 0 || path.indexOf("/games/mech-defense") >= 0 || path.indexOf("/games/urban-sniper") >= 0 || path.indexOf("/games/target-blast") >= 0) {
       return "shooting";
     }
-    if (path.indexOf("page-2-racing") >= 0 || path.indexOf("/games/turbo-street-racer") >= 0 || path.indexOf("/games/canyon-drift") >= 0 || path.indexOf("/games/drift-city-sim") >= 0 || path.indexOf("/games/bike-trial") >= 0 || path.indexOf("/games/city-parking-pro") >= 0) {
+    if (path.indexOf("page-2-racing") >= 0 || path.indexOf("/games/turbo-street-racer") >= 0 || path.indexOf("/games/canyon-drift") >= 0 || path.indexOf("/games/drift-city-sim") >= 0 || path.indexOf("/games/bike-trial") >= 0 || path.indexOf("/games/city-parking-pro") >= 0 || path.indexOf("/games/cyber-drift-night") >= 0 || path.indexOf("/games/skyline-drift-x") >= 0) {
       return "racing";
     }
     if (path.indexOf("page-3-puzzle") >= 0 || path.indexOf("/games/memory-flip") >= 0 || path.indexOf("/games/maze-escape") >= 0 || path.indexOf("/games/number-ninja") >= 0 || path.indexOf("/games/word-sprint") >= 0 || path.indexOf("/games/block-builder") >= 0 || path.indexOf("/games/pattern-guard") >= 0 || path.indexOf("/games/brain-buzz") >= 0) {
@@ -356,8 +358,53 @@
     return noiseBuffer;
   }
 
+  function ensureMasterChain() {
+    if (!audioCtx) return null;
+    if (masterIn && masterOut) return { input: masterIn, output: masterOut };
+
+    const inGain = audioCtx.createGain();
+    const tone = audioCtx.createBiquadFilter();
+    const delay = audioCtx.createDelay(0.6);
+    const delayGain = audioCtx.createGain();
+    const delayFeedback = audioCtx.createGain();
+    const comp = audioCtx.createDynamicsCompressor();
+    const outGain = audioCtx.createGain();
+
+    tone.type = "lowshelf";
+    tone.frequency.value = 180;
+    tone.gain.value = 1.8;
+
+    comp.threshold.value = -26;
+    comp.knee.value = 22;
+    comp.ratio.value = 2.2;
+    comp.attack.value = 0.006;
+    comp.release.value = 0.2;
+
+    delay.delayTime.value = 0.19;
+    delayGain.gain.value = 0.12;
+    delayFeedback.gain.value = 0.2;
+
+    outGain.gain.value = 0.92;
+
+    inGain.connect(tone);
+    tone.connect(comp);
+    tone.connect(delay);
+    delay.connect(delayFeedback);
+    delayFeedback.connect(delay);
+    delay.connect(delayGain);
+    delayGain.connect(comp);
+    comp.connect(outGain);
+    outGain.connect(audioCtx.destination);
+
+    masterIn = inGain;
+    masterOut = outGain;
+    return { input: masterIn, output: masterOut };
+  }
+
   function tone(freq, dur, type, amp) {
     if (!audioCtx || !enabled) return;
+    const master = ensureMasterChain();
+    if (!master) return;
 
     const now = audioCtx.currentTime;
     const oscA = audioCtx.createOscillator();
@@ -384,7 +431,7 @@
     oscA.connect(gain);
     oscB.connect(gain);
     gain.connect(filter);
-    filter.connect(audioCtx.destination);
+    filter.connect(master.input);
 
     oscA.start(now);
     oscB.start(now);
@@ -401,6 +448,8 @@
 
   function playKick(amp) {
     if (!audioCtx || !enabled) return;
+    const master = ensureMasterChain();
+    if (!master) return;
     const now = audioCtx.currentTime;
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
@@ -410,13 +459,15 @@
     gain.gain.setValueAtTime(Math.max(0.0001, amp), now);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
     osc.connect(gain);
-    gain.connect(audioCtx.destination);
+    gain.connect(master.input);
     osc.start(now);
     osc.stop(now + 0.18);
   }
 
   function playHat(amp) {
     if (!audioCtx || !enabled) return;
+    const master = ensureMasterChain();
+    if (!master) return;
     const src = audioCtx.createBufferSource();
     src.buffer = ensureNoiseBuffer();
     if (!src.buffer) return;
@@ -431,7 +482,7 @@
 
     src.connect(filter);
     filter.connect(gain);
-    gain.connect(audioCtx.destination);
+    gain.connect(master.input);
 
     src.start(now);
     src.stop(now + 0.07);
