@@ -30,7 +30,7 @@
 
     <section class="about stack">
       <article class="mini-card" id="staffUpdatePanel" hidden>
-        <h2>Post Update (Owner/Admin)</h2>
+        <h2>Post Update (Helper+)</h2>
         <div class="glass-strip">
           <input id="staffUpdateText" class="input" type="text" maxlength="320" placeholder="Write new update note" />
           <button id="staffUpdateBtn" class="btn" type="button">Publish</button>
@@ -57,6 +57,10 @@
       <article class="mini-card">
         <h2>Latest Release Notes</h2>
         <ul class="member-list">
+          <li>Weekly competition workflow upgrade: helper+ staff can now publish/edit events and set a weekly leaderboard prize.</li>
+          <li>Staff control upgrade: added a dedicated IP tools area for helpers/mods/admins/owner with username IP lookup and helper-safe masked IP visibility.</li>
+          <li>Music engine stability upgrade: improved background page handling, smoother volume behavior, and safer theme playback to reduce audio glitches.</li>
+          <li>Graphics polish pass: added richer hub glow, staggered card reveals, and cleaner panel hover motion for a fancier website look.</li>
           <li>July 4, 2026 maintenance pass: verified smoke tests are passing and confirmed no remaining TODO/FIXME checklist markers in the project files.</li>
           <li>Added Home Game Finder with fast search and Daily Challenge rotation for better game discovery every day.</li>
           <li>Added missing LAN room APIs for set-game and player-kick flows to stabilize planets/multiplayer room controls.</li>
@@ -106,6 +110,15 @@
 
   <script src="player-system.js"></script>
   <script>
+    function esc(text) {
+      return String(text || "").replace(/[&<>\"]/g, function (c) {
+        if (c === "&") return "&amp;";
+        if (c === "<") return "&lt;";
+        if (c === ">") return "&gt;";
+        return "&quot;";
+      });
+    }
+
     async function renderUpdates() {
       await RGW.syncCurrentAccountFromLan();
       const user = RGW.getAccount() || { username: RGW.getCurrentUsername() || 'Guest', rankPoints: 0, level: 1 };
@@ -113,13 +126,13 @@
       document.getElementById('updateSummary').textContent = `Player: ${user.username} | Rank: ${user.rankName || RGW.rankFromPoints(user.rankPoints || 0)} | Level: ${user.level || 1}`;
       const list = document.getElementById('noticeList');
       const feed = document.getElementById('siteUpdatesList');
-      const canStaff = RGW.isOwnerUser(user.username) || RGW.isAdminUser(user.username);
+      const canStaff = RGW.isHelperUser(user.username);
       document.getElementById('staffUpdatePanel').hidden = !canStaff;
 
       if (!notices.length) {
         list.innerHTML = '<li>No active notifications.</li>';
       } else {
-        list.innerHTML = notices.map(n => `<li>${n.text}</li>`).join('');
+        list.innerHTML = notices.map(n => `<li>${esc(n.text)}</li>`).join('');
       }
 
       const updates = RGW.getSiteUpdates();
@@ -127,7 +140,7 @@
         feed.innerHTML = '<li>No staff updates yet.</li>';
       } else {
         feed.innerHTML = updates.slice(0, 40).map(u => {
-          return `<li><strong>${u.author || 'staff'}</strong>: ${u.text} <span class="meta">(${new Date(u.at).toLocaleString()})</span></li>`;
+          return `<li><strong>${esc(u.author || 'staff')}</strong>: ${esc(u.text)} <span class="meta">(${new Date(u.at).toLocaleString()})</span></li>`;
         }).join('');
       }
     }

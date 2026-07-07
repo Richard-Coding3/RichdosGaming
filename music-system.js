@@ -13,6 +13,7 @@
   let loopCount = 0;
   let phraseShift = 0;
   let bassShift = 0;
+  let uiInjected = false;
   let enabled = localStorage.getItem(MUSIC_ENABLED_KEY) !== "0";
   let themeMode = localStorage.getItem(MUSIC_THEME_MODE_KEY) || "auto";
   let volume = Number(localStorage.getItem(MUSIC_VOLUME_KEY) || "0.025");
@@ -494,6 +495,7 @@
 
   function musicTick() {
     if (!enabled || !audioCtx) return;
+    if (!activeTheme || !activeTheme.lead || !activeTheme.bass || !activeTheme.lead.length || !activeTheme.bass.length) return;
     const i = (step + phraseShift) % activeTheme.lead.length;
     const nextIdx = (i + 1) % activeTheme.lead.length;
     const bi = (step + bassShift) % activeTheme.bass.length;
@@ -587,6 +589,12 @@
     const v = Math.max(0, Math.min(0.08, Number(nextVolume) || 0));
     volume = v;
     localStorage.setItem(MUSIC_VOLUME_KEY, String(v));
+    if (audioCtx && masterOut) {
+      const now = audioCtx.currentTime;
+      masterOut.gain.cancelScheduledValues(now);
+      masterOut.gain.setValueAtTime(masterOut.gain.value, now);
+      masterOut.gain.linearRampToValueAtTime(Math.max(0.0001, 0.92 * (enabled ? 1 : 0)), now + 0.08);
+    }
     const volTag = document.getElementById("rgwMusicVolText");
     if (volTag) {
       volTag.textContent = "Vol " + Math.round((v / 0.08) * 100) + "%";
@@ -624,6 +632,8 @@
   }
 
   function injectUI() {
+    if (uiInjected || document.getElementById("rgwMusicBtn")) return;
+    uiInjected = true;
     const wrap = document.createElement("div");
     wrap.className = "rgw-music-wrap";
     wrap.innerHTML =
@@ -682,11 +692,51 @@
     });
   }
 
+  function syncFromStorage() {
+    const nextEnabled = localStorage.getItem(MUSIC_ENABLED_KEY) !== "0";
+    const nextThemeMode = localStorage.getItem(MUSIC_THEME_MODE_KEY) || "auto";
+    const nextVolume = Number(localStorage.getItem(MUSIC_VOLUME_KEY) || String(volume));
+
+    if (enabled !== nextEnabled) {
+      setEnabled(nextEnabled);
+    }
+    if (themeMode !== nextThemeMode) {
+      themeMode = nextThemeMode;
+      restartMusicWithTheme();
+    }
+    if (Number.isFinite(nextVolume) && Math.abs(nextVolume - volume) > 0.0005) {
+      setVolume(nextVolume);
+    }
+  }
+
   function onFirstInteract() {
     restartMusicWithTheme();
     window.removeEventListener("pointerdown", onFirstInteract);
     window.removeEventListener("keydown", onFirstInteract);
   }
+
+  window.addEventListener("visibilitychange", function () {
+    if (document.hidden) {
+      stopMusic();
+      return;
+    }
+    if (enabled) startMusic();
+  });
+
+  window.addEventListener("pageshow", function () {
+    if (enabled) startMusic();
+  });
+
+  window.addEventListener("pagehide", function () {
+    stopMusic();
+  });
+
+  window.addEventListener("storage", function (ev) {
+    if (!ev) return;
+    if (ev.key === MUSIC_ENABLED_KEY || ev.key === MUSIC_VOLUME_KEY || ev.key === MUSIC_THEME_MODE_KEY) {
+      syncFromStorage();
+    }
+  });
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", function () {

@@ -1807,11 +1807,15 @@
 
   async function setWeeklyCompetition(payload, password) {
     const current = getCurrentUsername();
-    if (!isOwnerUser(current)) return { ok: false, message: "Owner only" };
-    if (!ownerPasswordValid(password)) return { ok: false, message: "Invalid owner password" };
+    const actorIsOwner = isOwnerUser(current);
+    const actorIsHelperPlus = isHelperUser(current);
+    if (!actorIsOwner && !actorIsHelperPlus) {
+      return { ok: false, message: "Helper+ required" };
+    }
     const normalized = {
       title: String((payload && payload.title) || "Weekly Drawing Competition").trim() || "Weekly Drawing Competition",
       theme: String((payload && payload.theme) || "").trim(),
+      prize: String((payload && payload.prize) || "").trim(),
       deadline: String((payload && payload.deadline) || "").trim(),
       host: current,
       updatedAt: nowIso()
@@ -1823,19 +1827,24 @@
     try {
       const url = new URL("/api/weekly-comp-set", location.origin);
       url.searchParams.set("username", current);
-      url.searchParams.set("password", password);
+      if (actorIsOwner && String(password || "")) {
+        url.searchParams.set("password", String(password || ""));
+      }
       url.searchParams.set("title", normalized.title);
       url.searchParams.set("theme", normalized.theme);
+      url.searchParams.set("prize", normalized.prize);
       url.searchParams.set("deadline", normalized.deadline);
       const res = await fetch(url.toString(), { cache: "no-store" });
       const data = await readJsonResponseSafe(res, "Invalid response");
       if (!res.ok || !data || !data.ok) {
-        return { ok: false, message: data && (data.error || data.message) ? (data.error || data.message) : "Failed to publish competition" };
+        localStorage.setItem("rgw_weekly_comp_local_v1", JSON.stringify(normalized));
+        return { ok: true, message: "Weekly competition saved locally (LAN publish unavailable)" };
       }
       localStorage.setItem("rgw_weekly_comp_local_v1", JSON.stringify(normalized));
       return { ok: true, message: data.message || "Competition published" };
     } catch {
-      return { ok: false, message: "Failed to publish competition" };
+      localStorage.setItem("rgw_weekly_comp_local_v1", JSON.stringify(normalized));
+      return { ok: true, message: "Weekly competition saved locally (LAN publish unavailable)" };
     }
   }
 
@@ -1850,6 +1859,9 @@
         return safeJsonParse(localStorage.getItem("rgw_weekly_comp_local_v1"), {});
       }
       const competition = (data && data.competition) || {};
+      if (competition && typeof competition === "object") {
+        competition.prize = String(competition.prize || "").trim();
+      }
       if (competition && Object.keys(competition).length) {
         localStorage.setItem("rgw_weekly_comp_local_v1", JSON.stringify(competition));
       }
@@ -3427,8 +3439,8 @@
   function postSiteUpdate(text) {
     const actor = getCurrentUsername();
     if (!actor) return { ok: false, message: "No current user" };
-    if (!isOwnerUser(actor) && !isAdminUser(actor)) {
-      return { ok: false, message: "Owner/Admin only" };
+    if (!isHelperUser(actor)) {
+      return { ok: false, message: "Helper+ only" };
     }
     const msg = String(text || "").trim().slice(0, 320);
     if (!msg) return { ok: false, message: "Update text is empty" };

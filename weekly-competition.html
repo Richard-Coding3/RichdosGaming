@@ -30,6 +30,7 @@
       <article class="mini-card">
         <h2 id="compTitleText">No competition published</h2>
         <p id="compThemeText" class="meta">Theme: -</p>
+        <p id="compPrizeText" class="meta">Prize: -</p>
         <p id="compDeadlineText" class="meta">Deadline: -</p>
         <p id="compTimerText" class="meta">Time left: -</p>
       </article>
@@ -39,15 +40,16 @@
         <ul class="member-list">
           <li>1. Build your game art/video/screenshot based on the theme.</li>
           <li>2. Post your result in Messages or show it to your room members.</li>
-          <li>3. Owner reviews entries and announces winners in Updates.</li>
+          <li>3. Helper+ staff reviews entries and announces winners in Updates.</li>
         </ul>
       </article>
 
       <article id="ownerPublishCard" class="mini-card" style="display:none">
-        <h2>Owner Publish</h2>
-        <p class="meta">Publish this week's event directly from this page.</p>
+        <h2>Helper+ Publish</h2>
+        <p class="meta">Helpers, judges, mods, admins, and owner can publish this week's event.</p>
         <input id="ownerTitle" class="input" type="text" maxlength="80" placeholder="Competition title" />
         <input id="ownerTheme" class="input" type="text" maxlength="120" placeholder="Theme (for example: Ocean Build Battle)" />
+        <input id="ownerPrize" class="input" type="text" maxlength="120" placeholder="Prize (for example: 500 credits + 2 crate keys)" />
         <input id="ownerDeadline" class="input" type="datetime-local" step="60" placeholder="Deadline (date + time)" />
         <p>
           <button id="ownerDeadline15" class="btn" type="button">+15 min</button>
@@ -55,7 +57,7 @@
           <button id="ownerDeadline60" class="btn" type="button">+60 min</button>
           <button id="ownerDeadline1440" class="btn" type="button">+1 day</button>
         </p>
-        <input id="ownerPass" class="input" type="password" maxlength="40" placeholder="Owner password" />
+        <input id="ownerPass" class="input" type="password" maxlength="40" placeholder="Owner password (only for owner-only actions)" style="display:none" />
         <button id="ownerPublishBtn" class="btn" type="button">Publish Weekly Competition</button>
         <p id="ownerStatus" class="meta"></p>
       </article>
@@ -127,19 +129,22 @@
 
       const title = String((comp && comp.title) || "").trim();
       const theme = String((comp && comp.theme) || "").trim();
+      const prize = String((comp && comp.prize) || "").trim();
       const deadline = String((comp && comp.deadline) || "").trim();
 
       document.getElementById('weeklyMeta').textContent = `Player: ${user.username} | LAN mode: ${location.protocol.indexOf('http') === 0 ? 'on' : 'off (local file mode)'}`;
       document.getElementById('compTitleText').textContent = title || 'No competition published';
       document.getElementById('compThemeText').textContent = `Theme: ${theme || '-'}`;
+      document.getElementById('compPrizeText').textContent = `Prize: ${prize || '-'}`;
       document.getElementById('compDeadlineText').textContent = `Deadline: ${deadline || '-'}`;
       document.getElementById('compTimerText').textContent = `Time left: ${formatTimeLeft(deadline)}`;
 
-      if (RGW.isOwnerUser && RGW.isOwnerUser(user.username)) {
+      if (RGW.isHelperUser && RGW.isHelperUser(user.username)) {
         const ownerCard = document.getElementById('ownerPublishCard');
         ownerCard.style.display = 'block';
         document.getElementById('ownerTitle').value = title;
         document.getElementById('ownerTheme').value = theme;
+        document.getElementById('ownerPrize').value = prize;
         document.getElementById('ownerDeadline').value = toDateTimeLocalValue(deadline);
       }
     }
@@ -148,6 +153,7 @@
       const payload = {
         title: document.getElementById('ownerTitle').value.trim() || 'Weekly Drawing Competition',
         theme: document.getElementById('ownerTheme').value.trim(),
+        prize: document.getElementById('ownerPrize').value.trim(),
         deadline: document.getElementById('ownerDeadline').value.trim()
       };
       const pass = document.getElementById('ownerPass').value;
