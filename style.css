@@ -6,6 +6,9 @@
   --accent: #4fe0a5;
   --accent-2: #61c8ff;
   --border: rgba(160, 218, 255, 0.5);
+  --rgw-ui-scale: 1;
+  --rgw-density-gap: 16px;
+  --rgw-density-pad: 12px;
 }
 
 * {
@@ -16,6 +19,7 @@ body {
   margin: 0;
   min-height: 100vh;
   font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  font-size: calc(16px * var(--rgw-ui-scale));
   color: var(--text);
   background:
     radial-gradient(circle at 10% 0%, rgba(97, 200, 255, 0.24), transparent 40%),
@@ -146,7 +150,7 @@ body[data-rgw-theme="hub"] {
   background: linear-gradient(180deg, rgba(17, 43, 70, 0.97), rgba(11, 29, 48, 0.97));
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 12px;
+  padding: var(--rgw-density-pad);
   animation: panelIn 0.45s ease both;
 }
 
@@ -249,14 +253,14 @@ body[data-rgw-theme="hub"] {
 .cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 16px;
+  gap: var(--rgw-density-gap);
 }
 
 .card {
   background: linear-gradient(180deg, rgba(18, 45, 72, 0.97), rgba(7, 18, 31, 0.98));
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 14px;
+  padding: calc(var(--rgw-density-pad) + 2px);
   box-shadow: 0 14px 28px rgba(0, 0, 0, 0.28);
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
   animation: panelIn 0.5s ease both;
@@ -565,7 +569,7 @@ body[data-rgw-theme="hub"] {
 .mini-card {
   border: 1px solid rgba(184, 230, 255, 0.34);
   border-radius: 12px;
-  padding: 10px;
+  padding: var(--rgw-density-pad);
   background: linear-gradient(170deg, rgba(19, 47, 74, 0.72), rgba(7, 20, 33, 0.88));
   transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
@@ -753,4 +757,24 @@ body[data-rgw-theme="hub"] {
   .board tbody tr {
     animation: none;
   }
+}
+
+body[data-rgw-density="compact"] {
+  --rgw-density-gap: 10px;
+  --rgw-density-pad: 9px;
+}
+
+body[data-rgw-density="cozy"] {
+  --rgw-density-gap: 18px;
+  --rgw-density-pad: 13px;
+}
+
+body[data-rgw-effects="off"] *,
+body[data-rgw-effects="off"] *::before,
+body[data-rgw-effects="off"] *::after {
+  animation: none !important;
+  transition: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  filter: none !important;
 }

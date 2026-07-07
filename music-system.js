@@ -738,6 +738,10 @@
     }
   });
 
+  window.addEventListener("rgw-music-settings-changed", function () {
+    syncFromStorage();
+  });
+
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", function () {
       injectUI();

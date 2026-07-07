@@ -14,6 +14,12 @@
   const HELP_TICKETS_KEY = "rgw_help_tickets_v1";
   const MERCHANT_OVERRIDE_KEY = "rgw_merchant_override_v1";
   const LANG_KEY = "rgw_lang";
+  const GUI_DENSITY_KEY = "rgw_gui_density_v1";
+  const GUI_EFFECTS_KEY = "rgw_gui_effects_v1";
+  const GUI_SCALE_KEY = "rgw_gui_scale_v1";
+  const MUSIC_ENABLED_KEY = "rgw_music_enabled_v1";
+  const MUSIC_VOLUME_KEY = "rgw_music_volume_v1";
+  const MUSIC_THEME_MODE_KEY = "rgw_music_theme_mode_v1";
   const SITE_UPDATES_KEY = "rgw_site_updates_v1";
   const GOOGLE_REMEMBER_KEY = "rgw_google_remember_v1";
   const STREAK_FREEZE_COST = 12;
@@ -3792,6 +3798,152 @@
     setInterval(refreshBell, 20000);
   }
 
+  function readGuiSettings() {
+    const density = String(localStorage.getItem(GUI_DENSITY_KEY) || "cozy").toLowerCase();
+    const effects = String(localStorage.getItem(GUI_EFFECTS_KEY) || "on").toLowerCase();
+    const rawScale = Number(localStorage.getItem(GUI_SCALE_KEY) || "1");
+    const scale = Number.isFinite(rawScale) ? Math.max(0.9, Math.min(1.2, rawScale)) : 1;
+    return {
+      density: ["compact", "cozy"].indexOf(density) >= 0 ? density : "cozy",
+      effects: effects === "off" ? "off" : "on",
+      scale: scale
+    };
+  }
+
+  function applyGuiSettings() {
+    const prefs = readGuiSettings();
+    document.body.setAttribute("data-rgw-density", prefs.density);
+    document.body.setAttribute("data-rgw-effects", prefs.effects);
+    document.documentElement.style.setProperty("--rgw-ui-scale", String(prefs.scale));
+  }
+
+  function notifyMusicSettingsChanged() {
+    try {
+      window.dispatchEvent(new Event("rgw-music-settings-changed"));
+    } catch {
+      // Ignore event dispatch issues in older contexts.
+    }
+  }
+
+  function injectSettingsPanel() {
+    const path = (location.pathname || "").toLowerCase();
+    if (/\/games\//i.test(path)) return;
+    if (document.getElementById("rgwSettingsWrap")) return;
+
+    const wrap = document.createElement("div");
+    wrap.id = "rgwSettingsWrap";
+    wrap.className = "rgw-settings-wrap";
+    wrap.innerHTML =
+      '<button id="rgwSettingsBtn" type="button" aria-label="Open settings">Settings</button>' +
+      '<div id="rgwSettingsPanel" class="rgw-settings-panel" hidden>' +
+      '<h4>UI + Music Settings</h4>' +
+      '<div class="rgw-settings-row"><label for="rgwDensitySel">Layout</label><select id="rgwDensitySel"><option value="cozy">Cozy</option><option value="compact">Compact</option></select></div>' +
+      '<div class="rgw-settings-row"><label for="rgwEffectsSel">Effects</label><select id="rgwEffectsSel"><option value="on">On</option><option value="off">Off</option></select></div>' +
+      '<div class="rgw-settings-row"><label for="rgwScaleRange">Font Scale</label><input id="rgwScaleRange" type="range" min="0.9" max="1.2" step="0.02" /><span id="rgwScaleTag">100%</span></div>' +
+      '<hr />' +
+      '<div class="rgw-settings-row"><label for="rgwMusicEnabled">Music</label><select id="rgwMusicEnabled"><option value="1">On</option><option value="0">Off</option></select></div>' +
+      '<div class="rgw-settings-row"><label for="rgwMusicTheme">Music Theme</label><select id="rgwMusicTheme"><option value="auto">Auto</option><option value="miniblox">Miniblox</option><option value="rain">Rain</option><option value="lounge">Lounge</option><option value="minecraft">Minecraft</option><option value="forest">Forest</option><option value="ocean">Ocean</option><option value="desert">Desert</option><option value="home">Home</option><option value="shooting">Shooting</option><option value="racing">Racing</option><option value="puzzle">Puzzle</option><option value="arcade">Arcade</option><option value="realistic">Realistic</option><option value="party">Party</option><option value="rhythm">Rhythm</option><option value="stealth">Stealth</option><option value="tycoon">Tycoon</option><option value="chill">Chill</option></select></div>' +
+      '<div class="rgw-settings-row"><label for="rgwMusicVol">Music Volume</label><input id="rgwMusicVol" type="range" min="0" max="0.08" step="0.002" /><span id="rgwMusicVolTag">0%</span></div>' +
+      '<p id="rgwSettingsStatus">Settings saved automatically.</p>' +
+      '</div>';
+
+    const style = document.createElement("style");
+    style.textContent =
+      ".rgw-settings-wrap{position:fixed;right:10px;top:106px;z-index:10000;display:flex;flex-direction:column;gap:8px;max-width:min(330px,88vw)}" +
+      ".rgw-settings-wrap>button{width:max-content;border:1px solid rgba(174,234,255,.65);background:rgba(15,40,63,.94);color:#eef8ff;padding:6px 10px;border-radius:10px;font:800 12px Trebuchet MS,sans-serif;cursor:pointer}" +
+      ".rgw-settings-panel{background:rgba(7,23,37,.97);border:1px solid rgba(164,224,255,.45);border-radius:12px;padding:10px;box-shadow:0 12px 22px rgba(0,0,0,.34)}" +
+      ".rgw-settings-panel h4{margin:0 0 9px 0;color:#d8f6ff;font:800 13px Trebuchet MS,sans-serif}" +
+      ".rgw-settings-panel hr{border:none;border-top:1px solid rgba(151,216,248,.28);margin:8px 0}" +
+      ".rgw-settings-row{display:grid;grid-template-columns:85px 1fr 46px;gap:8px;align-items:center;margin-bottom:7px}" +
+      ".rgw-settings-row label{color:#d7f0ff;font:700 12px Trebuchet MS,sans-serif}" +
+      ".rgw-settings-row select,.rgw-settings-row input{width:100%;border:1px solid rgba(174,234,255,.62);background:rgba(10,31,49,.96);color:#eef8ff;padding:5px 7px;border-radius:8px;font:700 12px Trebuchet MS,sans-serif}" +
+      ".rgw-settings-row span{color:#c6e8ff;font:700 11px Trebuchet MS,sans-serif;text-align:right}" +
+      "#rgwSettingsStatus{margin:6px 0 0;color:#aef3cb;font:800 12px Trebuchet MS,sans-serif;min-height:16px}" +
+      "@media (max-width:860px){.rgw-settings-wrap{right:8px;top:96px;max-width:min(300px,92vw)}.rgw-settings-wrap>button{padding:5px 9px;font-size:11px}.rgw-settings-row{grid-template-columns:78px 1fr 40px}}";
+    document.head.appendChild(style);
+    document.body.appendChild(wrap);
+
+    const btn = document.getElementById("rgwSettingsBtn");
+    const panel = document.getElementById("rgwSettingsPanel");
+    const densitySel = document.getElementById("rgwDensitySel");
+    const effectsSel = document.getElementById("rgwEffectsSel");
+    const scaleRange = document.getElementById("rgwScaleRange");
+    const scaleTag = document.getElementById("rgwScaleTag");
+    const musicEnabled = document.getElementById("rgwMusicEnabled");
+    const musicTheme = document.getElementById("rgwMusicTheme");
+    const musicVol = document.getElementById("rgwMusicVol");
+    const musicVolTag = document.getElementById("rgwMusicVolTag");
+    const status = document.getElementById("rgwSettingsStatus");
+
+    function syncUiFromStorage() {
+      const gui = readGuiSettings();
+      densitySel.value = gui.density;
+      effectsSel.value = gui.effects;
+      scaleRange.value = String(gui.scale);
+      scaleTag.textContent = Math.round(gui.scale * 100) + "%";
+
+      const mEnabled = localStorage.getItem(MUSIC_ENABLED_KEY) !== "0" ? "1" : "0";
+      const mTheme = String(localStorage.getItem(MUSIC_THEME_MODE_KEY) || "auto");
+      const mVolRaw = Number(localStorage.getItem(MUSIC_VOLUME_KEY) || "0.025");
+      const mVol = Number.isFinite(mVolRaw) ? Math.max(0, Math.min(0.08, mVolRaw)) : 0.025;
+      musicEnabled.value = mEnabled;
+      musicTheme.value = mTheme;
+      musicVol.value = String(mVol);
+      musicVolTag.textContent = Math.round((mVol / 0.08) * 100) + "%";
+    }
+
+    function touchStatus(text) {
+      status.textContent = text;
+    }
+
+    densitySel.addEventListener("change", function () {
+      localStorage.setItem(GUI_DENSITY_KEY, densitySel.value === "compact" ? "compact" : "cozy");
+      applyGuiSettings();
+      touchStatus("Layout updated");
+    });
+
+    effectsSel.addEventListener("change", function () {
+      localStorage.setItem(GUI_EFFECTS_KEY, effectsSel.value === "off" ? "off" : "on");
+      applyGuiSettings();
+      touchStatus("Effects updated");
+    });
+
+    scaleRange.addEventListener("input", function () {
+      const scale = Math.max(0.9, Math.min(1.2, Number(scaleRange.value) || 1));
+      localStorage.setItem(GUI_SCALE_KEY, String(scale));
+      applyGuiSettings();
+      scaleTag.textContent = Math.round(scale * 100) + "%";
+      touchStatus("Font scale updated");
+    });
+
+    musicEnabled.addEventListener("change", function () {
+      localStorage.setItem(MUSIC_ENABLED_KEY, musicEnabled.value === "0" ? "0" : "1");
+      notifyMusicSettingsChanged();
+      touchStatus("Music updated");
+    });
+
+    musicTheme.addEventListener("change", function () {
+      localStorage.setItem(MUSIC_THEME_MODE_KEY, musicTheme.value || "auto");
+      notifyMusicSettingsChanged();
+      touchStatus("Music theme updated");
+    });
+
+    musicVol.addEventListener("input", function () {
+      const next = Math.max(0, Math.min(0.08, Number(musicVol.value) || 0));
+      localStorage.setItem(MUSIC_VOLUME_KEY, String(next));
+      musicVolTag.textContent = Math.round((next / 0.08) * 100) + "%";
+      notifyMusicSettingsChanged();
+      touchStatus("Music volume updated");
+    });
+
+    btn.addEventListener("click", function () {
+      panel.hidden = !panel.hidden;
+      if (!panel.hidden) syncUiFromStorage();
+    });
+
+    syncUiFromStorage();
+  }
+
   window.RGW = {
     ensureCurrentUser,
     getCurrentUsername,
@@ -3925,6 +4077,8 @@
       injectGlobalLanguageSwitch();
       injectAccountBar();
       injectNotificationBell();
+      applyGuiSettings();
+      injectSettingsPanel();
       injectAboutSiteButton();
       injectReportSystem();
       injectQuickSideDock();
@@ -3938,6 +4092,8 @@
     injectGlobalLanguageSwitch();
     injectAccountBar();
     injectNotificationBell();
+    applyGuiSettings();
+    injectSettingsPanel();
     injectAboutSiteButton();
     injectReportSystem();
     injectQuickSideDock();
