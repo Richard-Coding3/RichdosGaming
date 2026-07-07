@@ -257,31 +257,15 @@ h2 {
 }
 
 .btn,
-button,
-a {
+button {
   position: relative;
   overflow: hidden;
 }
 
-.btn::after,
-button::after,
-a::after {
-  content: "";
-  position: absolute;
-  top: -150%;
-  left: -42%;
-  width: 32%;
-  height: 320%;
-  pointer-events: none;
-  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.34), transparent);
-  transform: rotate(18deg);
-  transition: transform 0.45s ease;
-}
-
-.btn:hover::after,
-button:hover::after,
-a:hover::after {
-  transform: translateX(240%) rotate(18deg);
+.btn:hover,
+button:hover,
+a:hover {
+  box-shadow: 0 0 0 1px rgba(196, 242, 255, 0.34) inset, 0 0 14px rgba(126, 240, 255, 0.16);
 }
 
 @keyframes auroraDrift {
