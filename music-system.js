@@ -217,17 +217,69 @@
     }
   };
 
-  // Convert legacy arcade timbres to calmer ambient defaults.
+  // Give each page its own energy level and color without flattening the whole soundtrack.
   Object.keys(THEMES).forEach(function (k) {
     const t = THEMES[k];
     if (!t) return;
-    t.tempo = Math.max(360, Number(t.tempo) + 120);
-    if (t.leadType === "square" || t.leadType === "sawtooth") t.leadType = "triangle";
-    if (t.bassType === "square" || t.bassType === "sawtooth") t.bassType = "sine";
-    if (t.pulseType === "square" || t.pulseType === "sawtooth") t.pulseType = "triangle";
-    t.leadVol = Math.min(0.78, Number(t.leadVol || 0.7));
-    t.bassVol = Math.min(0.55, Number(t.bassVol || 0.45));
-    if (t.pulseVol) t.pulseVol = Math.min(0.2, Number(t.pulseVol));
+
+    if (!t.leadVol) t.leadVol = 0.7;
+    if (!t.bassVol) t.bassVol = 0.45;
+    if (!t.pulseVol) t.pulseVol = 0.16;
+
+    t.tempo = Math.max(180, Number(t.tempo) || 300);
+    t.leadVol = Math.min(1, Number(t.leadVol));
+    t.bassVol = Math.min(0.9, Number(t.bassVol));
+    t.pulseVol = Math.min(0.32, Number(t.pulseVol));
+
+    if (k === "racing") {
+      t.tempo = 195;
+      t.leadType = "square";
+      t.bassType = "sawtooth";
+      t.pulseType = "triangle";
+      t.leadVol = 0.95;
+      t.bassVol = 0.8;
+      t.pulseVol = 0.26;
+    }
+
+    if (k === "shooting") {
+      t.tempo = 220;
+      t.leadType = "sawtooth";
+      t.bassType = "triangle";
+      t.pulseType = "square";
+      t.leadVol = 0.96;
+      t.bassVol = 0.78;
+      t.pulseVol = 0.22;
+    }
+
+    if (k === "arcade") {
+      t.tempo = 250;
+      t.leadType = "triangle";
+      t.bassType = "square";
+      t.pulseType = "triangle";
+      t.leadVol = 0.9;
+      t.bassVol = 0.65;
+      t.pulseVol = 0.24;
+    }
+
+    if (k === "minecraft") {
+      t.tempo = 330;
+      t.leadType = "triangle";
+      t.bassType = "sine";
+      t.pulseType = "triangle";
+      t.leadVol = 0.74;
+      t.bassVol = 0.55;
+      t.pulseVol = 0.2;
+    }
+
+    if (k === "miniblox") {
+      t.tempo = 290;
+      t.leadType = "triangle";
+      t.bassType = "sine";
+      t.pulseType = "square";
+      t.leadVol = 0.88;
+      t.bassVol = 0.62;
+      t.pulseVol = 0.28;
+    }
   });
 
   const THEME_LABELS = {
@@ -489,8 +541,33 @@
     src.stop(now + 0.07);
   }
 
+  function playSnare(amp) {
+    if (!audioCtx || !enabled) return;
+    const master = ensureMasterChain();
+    if (!master) return;
+    const src = audioCtx.createBufferSource();
+    src.buffer = ensureNoiseBuffer();
+    if (!src.buffer) return;
+    const filter = audioCtx.createBiquadFilter();
+    const gain = audioCtx.createGain();
+    const now = audioCtx.currentTime;
+
+    filter.type = "bandpass";
+    filter.frequency.value = 1800;
+    filter.Q.value = 0.8;
+    gain.gain.setValueAtTime(Math.max(0.0001, amp * 1.3), now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(master.input);
+
+    src.start(now);
+    src.stop(now + 0.1);
+  }
+
   function themeUsesBeat(themeId) {
-    return themeId === "rhythm";
+    return ["racing", "shooting", "arcade", "party", "rhythm", "miniblox", "minecraft"].includes(themeId);
   }
 
   function musicTick() {
@@ -516,9 +593,13 @@
 
     if (themeUsesBeat(activeThemeId)) {
       if (step % 2 === 0) {
-        playKick(volume * 0.45);
+        playKick(volume * 0.5);
       } else {
-        playHat(volume * 0.2);
+        playHat(volume * 0.22);
+      }
+
+      if (step % 4 === 0) {
+        playSnare(volume * 0.25);
       }
     }
 
@@ -645,12 +726,12 @@
 
     const style = document.createElement("style");
     style.textContent =
-      ".rgw-music-wrap{position:fixed;left:86px;top:10px;z-index:10001;display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;border:1px solid rgba(163,229,255,.45);background:linear-gradient(135deg,rgba(8,31,49,.94),rgba(8,42,35,.9));box-shadow:0 12px 22px rgba(0,0,0,.34)}" +
-      ".rgw-music-wrap button{border:1px solid rgba(174,234,255,.65);background:rgba(15,40,63,.94);color:#eef8ff;padding:6px 10px;border-radius:9px;font:700 12px Trebuchet MS,sans-serif;cursor:pointer}" +
+      ".rgw-music-wrap{position:fixed;left:86px;top:10px;z-index:10001;display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;border:1px solid rgba(163,229,255,.45);background:linear-gradient(135deg,rgba(8,31,49,.94),rgba(8,42,35,.9));box-shadow:0 12px 22px rgba(0,0,0,.34);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}" +
+      ".rgw-music-wrap button{border:1px solid rgba(174,234,255,.65);background:linear-gradient(135deg,rgba(16,42,73,.96),rgba(18,59,68,.92));color:#eef8ff;padding:6px 10px;border-radius:9px;font:700 12px Trebuchet MS,sans-serif;cursor:pointer;transition:transform .15s ease,filter .15s ease}" +
+      ".rgw-music-wrap button:hover{background:rgba(29,72,108,.94);transform:translateY(-1px);filter:brightness(1.08)}" +
       ".rgw-music-wrap select{border:1px solid rgba(174,234,255,.65);background:rgba(12,34,52,.95);color:#eef8ff;padding:5px 8px;border-radius:8px;font:700 12px Trebuchet MS,sans-serif}" +
-      ".rgw-music-wrap button:hover{background:rgba(29,72,108,.94)}" +
       ".rgw-music-wrap .rgw-music-vol{display:inline-flex;align-items:center;gap:5px;padding:2px 6px;border:1px solid rgba(163,225,255,.5);border-radius:8px;background:rgba(9,26,41,.9)}" +
-      ".rgw-music-wrap .rgw-music-vol input{width:90px}" +
+      ".rgw-music-wrap .rgw-music-vol input{width:90px;accent-color:#7ee5ff}" +
       ".rgw-music-wrap .rgw-music-vol span{color:#d7eeff;font:700 10px Trebuchet MS,sans-serif;min-width:44px;text-align:right}" +
       ".rgw-music-wrap span{color:#cfe9ff;font:700 11px Trebuchet MS,sans-serif;background:rgba(9,26,41,.9);border:1px solid rgba(163,225,255,.5);padding:4px 7px;border-radius:8px}" +
       "@media (max-width: 980px){.rgw-music-wrap{left:74px;top:10px;gap:6px}.rgw-music-wrap span{display:none}.rgw-music-wrap .rgw-music-vol input{width:70px}}";
@@ -736,10 +817,6 @@
     if (ev.key === MUSIC_ENABLED_KEY || ev.key === MUSIC_VOLUME_KEY || ev.key === MUSIC_THEME_MODE_KEY) {
       syncFromStorage();
     }
-  });
-
-  window.addEventListener("rgw-music-settings-changed", function () {
-    syncFromStorage();
   });
 
   if (document.readyState === "loading") {
