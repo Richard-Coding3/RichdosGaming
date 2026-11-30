@@ -47,6 +47,11 @@
     const center = { x: c.width / 2, y: c.height / 2 };
     const ship = { angle: 0, radius: 90 };
     const meteors = [];
+    const stars = Array.from({ length: 60 }, (_, i) => ({
+      x: (i * 127 + 41) % c.width,
+      y: (i * 83 + 17) % c.height,
+      size: i % 9 === 0 ? 2 : 1
+    }));
 
     let score = 0;
     let tick = 0;
@@ -119,9 +124,20 @@
     function draw() {
       g.clearRect(0, 0, c.width, c.height);
 
+      g.fillStyle = 'rgba(224, 248, 255, .65)';
+      for (const star of stars) g.fillRect(star.x, star.y, star.size, star.size);
+
+      g.fillStyle = 'rgba(255, 196, 106, .12)';
+      g.beginPath();
+      g.arc(center.x, center.y, 31, 0, Math.PI * 2);
+      g.fill();
       g.fillStyle = '#f1c57a';
       g.beginPath();
       g.arc(center.x, center.y, 18, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#ffedbe';
+      g.beginPath();
+      g.arc(center.x - 5, center.y - 5, 6, 0, Math.PI * 2);
       g.fill();
 
       g.strokeStyle = 'rgba(175,220,255,0.25)';
@@ -134,12 +150,21 @@
       g.beginPath();
       g.arc(p.x, p.y, 8, 0, Math.PI * 2);
       g.fill();
+      g.fillStyle = '#e0fbff';
+      g.beginPath();
+      g.arc(p.x - 2, p.y - 2, 3, 0, Math.PI * 2);
+      g.fill();
 
       g.fillStyle = '#ff9a8d';
       for (const m of meteors) {
         g.beginPath();
         g.arc(m.x, m.y, m.r, 0, Math.PI * 2);
         g.fill();
+        g.fillStyle = '#bd635f';
+        g.beginPath();
+        g.arc(m.x - m.r * .25, m.y - m.r * .25, m.r * .25, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = '#ff9a8d';
       }
 
       hud.textContent = over
@@ -169,5 +194,4 @@
   <script src="../music-system.js"></script>
 </body>
 </html>
-
 

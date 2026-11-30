@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "scripts": {
+    "build:identity": "esbuild identity-client.js --bundle --format=iife --platform=browser --outfile=identity-bundle.js"
+  },
+  "dependencies": {
+    "@netlify/identity": "2.0.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

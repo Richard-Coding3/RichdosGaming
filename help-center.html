@@ -12,8 +12,26 @@
     <header class="hero">
       <p class="brand">Richdos Gaming Website</p>
       <h1>Help Center</h1>
-      <p class="tag">Helpers and above can assist players here.</p>
+      <p class="tag">Find answers and keep track of local help notes.</p>
     </header>
+
+    <section class="about">
+      <h2>Start here</h2>
+      <p>For quick answers, try the <a href="ai-assistant.html">offline help assistant</a>. It uses preset answers, not a live AI or a person.</p>
+      <p>Help requests and reports are saved only in this browser. They are not delivered to staff or synced to another device. Do not include passwords, email addresses, or other private information.</p>
+      <details>
+        <summary>A game will not load</summary>
+        <p>Check your connection for online games. Try the game's new-tab link if an embed is blocked. Local games can be opened from the <a href="index.html#find-games">game finder</a>.</p>
+      </details>
+      <details>
+        <summary>I cannot recover my account</summary>
+        <p>Current profiles are browser-only and there is no email recovery service. Clearing browser data can remove local progress. Do not send anyone your password.</p>
+      </details>
+      <details>
+        <summary>How do I join the community?</summary>
+        <p>The <a href="community.html">community page</a> has Discord setup instructions. No server invite has been connected yet.</p>
+      </details>
+    </section>
 
     <section class="about">
       <h2>Status</h2>
@@ -28,16 +46,20 @@
 
     <section class="about stack">
       <article class="mini-card">
-        <h2>Request Help</h2>
+        <h2>Save a local help note</h2>
         <div class="glass-strip">
+          <label for="helpMessage">Describe the problem (no private information)</label>
           <input id="helpMessage" class="input" type="text" maxlength="300" placeholder="Describe what you need help with" />
-          <button id="helpSendBtn" class="btn" type="button">Send Help Request</button>
+          <button id="helpSendBtn" class="btn" type="button">Save note on this device</button>
         </div>
-        <p id="helpRequestStatus" class="status-line"></p>
+        <p id="helpRequestStatus" class="status-line" role="status"></p>
+        <h3>Your local notes</h3>
+        <ul id="myTicketList" class="member-list"></ul>
       </article>
 
       <article class="mini-card">
-        <h2>Helpers Online</h2>
+        <h2>Cached helper profiles</h2>
+        <p>Activity below is based on locally stored profile data and does not guarantee that someone is available.</p>
         <p id="helperCount" class="meta">0 can help now</p>
         <ul id="helperList" class="member-list"></ul>
       </article>
@@ -83,8 +105,8 @@
       const snap = RGW.getHelpersSnapshot();
       const count = Number(snap.availableCount) || 0;
       document.getElementById('helpStatus').textContent = count > 0
-        ? `${count} helper(s) can help right now.`
-        : 'No helper is marked available right now. You can still submit a ticket.';
+        ? `${count} locally cached helper profile(s) recently marked available. Notes are not delivered to them.`
+        : 'No recently available helper is shown in local data. Notes are not delivered to staff.';
       document.getElementById('helperCount').textContent = `${count} can help now`;
       const list = document.getElementById('helperList');
       const helpers = Array.isArray(snap.helpers) ? snap.helpers : [];
@@ -104,6 +126,13 @@
       const panel = document.getElementById('helperPanel');
       panel.hidden = !helper;
       const tickets = RGW.getHelpTickets();
+      const mine = tickets.filter(t => String(t.username || '') === me);
+      const myList = document.getElementById('myTicketList');
+      myList.innerHTML = mine.length ? mine.slice(0, 40).map(t => {
+        const state = t.status === 'closed' ? 'Closed' : 'Open';
+        const note = t.handledNote ? ` - ${esc(t.handledNote)}` : '';
+        return `<li>${esc(t.message)} - ${state}${note}</li>`;
+      }).join('') : '<li>No local notes yet.</li>';
       const list = document.getElementById('ticketList');
       if (!tickets.length) {
         list.innerHTML = '<li>No tickets yet.</li>';

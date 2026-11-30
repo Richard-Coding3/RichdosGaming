@@ -18,7 +18,7 @@
 body {
   position: relative;
   overflow-x: hidden;
-  background-attachment: scroll;
+  background-attachment: fixed;
 }
 
 body::before {
@@ -32,8 +32,6 @@ body::before {
     radial-gradient(circle at 83% 12%, rgba(130, 255, 181, 0.14), transparent 44%),
     radial-gradient(circle at 70% 86%, rgba(255, 198, 120, 0.11), transparent 35%);
   animation: auroraDrift 22s linear infinite alternate;
-  transform: translateZ(0);
-  backface-visibility: hidden;
 }
 
 body::after {
@@ -44,10 +42,15 @@ body::after {
   z-index: -1;
   background-image:
     linear-gradient(var(--fx-deep), var(--fx-deep)),
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.02) 0,
+      rgba(255, 255, 255, 0.02) 1px,
+      transparent 1px,
+      transparent 7px
+    ),
     radial-gradient(circle at center, transparent 55%, rgba(0, 0, 0, 0.32) 100%);
   mix-blend-mode: soft-light;
-  transform: translateZ(0);
-  backface-visibility: hidden;
 }
 
 html::before {
@@ -60,22 +63,10 @@ html::before {
     conic-gradient(from 140deg at 50% 50%, rgba(112, 238, 255, 0.04), rgba(120, 255, 193, 0.03), rgba(255, 204, 135, 0.03), rgba(112, 238, 255, 0.04));
   filter: blur(28px);
   animation: skySpin 36s linear infinite;
-  transform: translateZ(0);
-  backface-visibility: hidden;
 }
 
 html::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 1;
-  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.03) 0.45px, transparent 1px);
-  background-size: 8px 8px;
-  opacity: 0.04;
-  mix-blend-mode: screen;
-  transform: translateZ(0);
-  backface-visibility: hidden;
+  content: none;
 }
 
 main::before,
@@ -248,27 +239,6 @@ canvas,
   animation: glowPulse 4.8s ease-in-out infinite;
 }
 
-h1,
-h2 {
-  background: linear-gradient(120deg, #d8f8ff, #9de9ff 45%, #baffd9 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  text-shadow: 0 0 18px rgba(141, 240, 255, 0.18);
-}
-
-.btn,
-button {
-  position: relative;
-  overflow: hidden;
-}
-
-.btn:hover,
-button:hover,
-a:hover {
-  box-shadow: 0 0 0 1px rgba(196, 242, 255, 0.34) inset, 0 0 14px rgba(126, 240, 255, 0.16);
-}
-
 @keyframes auroraDrift {
   0% {
     transform: translate3d(0, 0, 0) scale(1);
@@ -309,24 +279,44 @@ a:hover {
   }
 }
 
-/* Zoom-safe fallback: many browsers reduce CSS viewport width when zooming in.
-   Disable the most artifact-prone layered effects to avoid streak/flicker glitches. */
-@media (max-width: 1280px) {
+@media (max-width: 800px) {
   body::before,
   html::before {
     animation: none;
     filter: none;
   }
 
-  body::after,
-  html::after {
-    mix-blend-mode: normal;
-    opacity: 0.05;
+  main,
+  .shell,
+  .hub,
+  .card,
+  .about,
+  .hero,
+  .board {
+    backdrop-filter: none;
   }
 }
 
+.rgw-account-bar,
+.rgw-music-wrap {
+  position: static !important;
+  width: min(94vw, 900px);
+  max-width: 94vw;
+  box-sizing: border-box;
+  margin: 12px auto;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.rgw-account-bar > *,
+.rgw-music-wrap > * {
+  max-width: 100%;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .hero {
+  .hero,
+  body::before,
+  html::before,
+  .cards .card {
     animation: none;
   }
 
@@ -335,4 +325,78 @@ a:hover {
   select {
     transition: none;
   }
+
+  canvas {
+    box-shadow: 0 0 0 3px rgba(9, 25, 40, .9), 0 0 0 4px rgba(130, 228, 243, .34),
+      0 16px 36px rgba(0, 0, 0, .35), 0 0 25px rgba(89, 217, 223, .18);
+  }
+
+  .shell > h1,
+  .hub > h1 {
+    letter-spacing: .02em;
+    text-shadow: 0 2px 16px rgba(100, 220, 240, .24);
+  }
+
+  .shell > p a {
+    text-underline-offset: .2em;
+  }
+
+  .shell > p button,
+  .shell > p select {
+    min-height: 36px;
+  }
+
+  /* Shared arcade framing; game surfaces and their dimensions stay unchanged. */
+  .shell > h1,
+  .hub > h1 {
+    color: #e8fbff;
+    letter-spacing: .04em;
+    text-shadow: 0 2px 0 #15455c, 0 5px 20px rgba(74, 224, 222, .3);
+  }
+
+  .shell > p:first-child a {
+    display: inline-block;
+    padding: .3em .65em;
+    border: 1px solid rgba(151, 221, 240, .35);
+    border-radius: 8px;
+    background: rgba(12, 35, 57, .8);
+    color: #d7f8ff;
+    text-decoration: none;
+  }
+
+  .shell > p button,
+  .shell > p select {
+    border-color: rgba(167, 234, 244, .65);
+    background: linear-gradient(145deg, #305a78, #1a3655);
+    color: #f3fcff;
+    box-shadow: inset 0 1px rgba(255,255,255,.17), 0 4px 10px rgba(0,0,0,.24);
+  }
+
+  .hub .about,
+  .hub .card {
+    border-color: rgba(135, 220, 235, .38);
+    box-shadow: inset 0 1px rgba(255,255,255,.08), 0 12px 25px rgba(0,0,0,.24);
+  }
+
+  @media (max-width: 640px) {
+    .shell > p {
+      line-height: 1.6;
+    }
+  }
+
+}
+
+.shell > h1,
+.hub > h1 {
+  letter-spacing: .02em;
+  text-shadow: 0 2px 16px rgba(100, 220, 240, .24);
+}
+
+.shell > p a {
+  text-underline-offset: .2em;
+}
+
+.shell > p button,
+.shell > p select {
+  min-height: 36px;
 }

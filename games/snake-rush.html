@@ -86,10 +86,29 @@
 
     function draw() {
       x.clearRect(0,0,c.width,c.height);
-      x.fillStyle = '#58d2a4';
-      for (const s of snake) x.fillRect(s.x*size+1, s.y*size+1, size-2, size-2);
-      x.fillStyle = '#ff8f7f';
-      x.fillRect(food.x*size+2, food.y*size+2, size-4, size-4);
+      x.fillStyle = '#0a1a2c';
+      x.fillRect(0, 0, c.width, c.height);
+      x.strokeStyle = 'rgba(126, 222, 220, 0.08)';
+      x.beginPath();
+      for (let i = 0; i <= c.width; i += size) {
+        x.moveTo(i, 0); x.lineTo(i, c.height);
+        x.moveTo(0, i); x.lineTo(c.width, i);
+      }
+      x.stroke();
+      snake.forEach((s, i) => {
+        x.fillStyle = i === 0 ? '#b6ffe0' : '#58d2a4';
+        x.fillRect(s.x * size + 2, s.y * size + 2, size - 4, size - 4);
+        x.fillStyle = 'rgba(255, 255, 255, 0.2)';
+        x.fillRect(s.x * size + 4, s.y * size + 4, size - 8, 3);
+      });
+      x.fillStyle = 'rgba(255, 143, 127, 0.2)';
+      x.beginPath();
+      x.arc(food.x * size + size / 2, food.y * size + size / 2, 9, 0, Math.PI * 2);
+      x.fill();
+      x.fillStyle = '#ff9e8e';
+      x.beginPath();
+      x.arc(food.x * size + size / 2, food.y * size + size / 2, 5, 0, Math.PI * 2);
+      x.fill();
       hud.textContent = over
         ? `Game Over (${levelSelect.value}). Score: ${score}. Press R or New Game.`
         : `Level: ${levelSelect.value} | Score: ${score}`;
@@ -113,7 +132,6 @@
   <script src="../music-system.js"></script>
 </body>
 </html>
-
 
 
 

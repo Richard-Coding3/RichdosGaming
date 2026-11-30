@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Online Arcade | Richdos Gaming</title>
+  <link rel="icon" href="assets/richdos-emblem.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="world-style.css" />
+</head>
+<body class="world-page arcade-world">
+  <main class="hub">
+    <header class="hero world-hero arcade-hero">
+      <p class="brand">Richdos Gaming / Online Arcade</p>
+      <h1 data-arcade-i18n>Choose your game.</h1>
+      <p class="tag" data-arcade-i18n>Seven board, card and puzzle games, playable right here from Playpager.</p>
+      <nav class="world-actions" aria-label="Arcade navigation">
+        <a href="index.html" data-arcade-i18n>Back to home</a>
+        <a href="page-4-arcade.html" data-arcade-i18n>More arcade games</a>
+        <a href="action-arcade.html" data-arcade-i18n>Action arcade</a>
+        <a href="miniblox.html">Miniblox</a>
+      </nav>
+    </header>
+    <section class="about world-panel">
+      <div class="arcade-controls">
+        <label for="arcadeLanguage">Language / Idioma / Langue</label>
+        <select id="arcadeLanguage">
+          <option value="en">English</option>
+          <option value="es">Español</option>
+          <option value="fr">Français</option>
+        </select>
+      </div>
+      <p id="arcadeLanguageNotice" role="status"></p>
+      <div class="arcade-discovery">
+        <div><span class="world-kicker" data-arcade-i18n>Your next challenge</span><h2 data-arcade-i18n>Seven games, one arcade</h2><p data-arcade-i18n>Choose a classic board game, a word puzzle, cards or falling blocks.</p></div>
+        <img src="assets/puzzle-world.svg" alt="" />
+      </div>
+      <span class="world-kicker" data-arcade-i18n>Play in the page</span>
+      <h2>Online Arcade</h2>
+      <p><span data-arcade-i18n>Choose a game and press Load game. These are hosted by </span><a href="https://playpager.com/embed-games/" target="_blank" rel="noopener noreferrer">Playpager</a><span data-arcade-i18n> and require an internet connection. Loading another game ends the current session. Falling Cubes may ask you to rotate your phone.</span></p>
+      <form id="arcadeForm" class="arcade-controls">
+        <label for="arcadeChoice" data-arcade-i18n>Game</label>
+        <select id="arcadeChoice">
+          <option value="chess">Chess</option>
+          <option value="checkers">Checkers</option>
+          <option value="cubes">Falling Cubes</option>
+          <option value="reversi">Othello Reversi</option>
+          <option value="wordpuzzle">Word Puzzle</option>
+          <option value="solitaire">Solitaire</option>
+          <option value="sudoku">Sudoku</option>
+        </select>
+        <button type="submit" data-arcade-i18n>Load game</button>
+      </form>
+      <p id="arcadeStatus" role="status">No game loaded yet.</p>
+      <p><span data-arcade-i18n>If a game does not load, check your connection or </span><a id="arcadeOpen" href="https://playpager.com/embed/chess/index.html" target="_blank" rel="noopener noreferrer" data-arcade-i18n>open the selected game in a new tab</a>.</p>
+      <div id="arcadeGame" class="arcade-frame-wrap"></div>
+    </section>
+  </main>
+  <script>
+    const games = {
+      chess: { name: 'Chess', url: 'https://playpager.com/embed/chess/index.html' },
+      checkers: { name: 'Checkers', url: 'https://playpager.com/embed/checkers/index.html' },
+      cubes: { name: 'Falling Cubes', url: 'https://playpager.com/embed/cubes/index.html' },
+      reversi: { name: 'Othello Reversi', url: 'https://playpager.com/embed/reversi/index.html' },
+      wordpuzzle: { name: 'Word Puzzle', url: 'https://playpager.com/embed/wordpuzzle/index.html' },
+      solitaire: { name: 'Solitaire', url: 'https://playpager.com/embed/solitaire/index.html' },
+      sudoku: { name: 'Sudoku', url: 'https://playpager.com/embed/sudoku/index.html' }
+    };
+    const choice = document.getElementById('arcadeChoice');
+    const openLink = document.getElementById('arcadeOpen');
+    const status = document.getElementById('arcadeStatus');
+
+    choice.addEventListener('change', () => {
+      openLink.href = games[choice.value].url;
+    });
+
+    document.getElementById('arcadeForm').addEventListener('submit', event => {
+      event.preventDefault();
+      const game = games[choice.value];
+      const frame = document.createElement('iframe');
+      frame.src = game.url;
+      frame.title = game.name + ' by Playpager';
+      frame.scrolling = 'no';
+      document.getElementById('arcadeGame').replaceChildren(frame);
+      status.dataset.gameName = game.name;
+      window.updateArcadeLanguage();
+    });
+  </script>
+  <script src="arcade-language.js"></script>
+</body>
+</html>

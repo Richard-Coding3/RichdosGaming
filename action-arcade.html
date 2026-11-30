@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Action Arcade | Richdos Gaming</title>
+  <link rel="icon" href="assets/richdos-emblem.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="world-style.css" />
+</head>
+<body class="world-page arcade-world action-world">
+  <main class="hub">
+    <header class="hero world-hero action-hero">
+      <p class="brand">Richdos Gaming / Action Arcade</p>
+      <h1 data-arcade-i18n>Ready, set, play.</h1>
+      <p class="tag" data-arcade-i18n>Take on Bubble Shooter, Brick Breaker and 2048 from Tibo Games.</p>
+      <nav class="world-actions" aria-label="Arcade navigation">
+        <a href="index.html" data-arcade-i18n>Back to home</a>
+        <a href="online-arcade.html" data-arcade-i18n>Board and card games</a>
+        <a href="page-4-arcade.html" data-arcade-i18n>More arcade games</a>
+      </nav>
+    </header>
+    <section class="about world-panel">
+      <div class="arcade-controls">
+        <label for="arcadeLanguage">Language / Idioma / Langue</label>
+        <select id="arcadeLanguage">
+          <option value="en">English</option>
+          <option value="es">Español</option>
+          <option value="fr">Français</option>
+        </select>
+      </div>
+      <p id="arcadeLanguageNotice" role="status"></p>
+      <span class="world-kicker" data-arcade-i18n>Pick your challenge</span>
+      <h2>Action Arcade</h2>
+      <p><span data-arcade-i18n>These games are hosted by </span><a href="https://tibogames.com/free-games-for-websites/" target="_blank" rel="noopener noreferrer">Tibo Games</a><span data-arcade-i18n> and require an internet connection. Loading another game ends the current session.</span></p>
+      <form id="actionForm" class="arcade-controls">
+        <label for="actionChoice" data-arcade-i18n>Game</label>
+        <select id="actionChoice">
+          <option value="bubble-shooter">Bubble Shooter</option>
+          <option value="brick-breaker">Brick Breaker</option>
+          <option value="2048">2048</option>
+        </select>
+        <button type="submit" data-arcade-i18n>Load game</button>
+      </form>
+      <p id="actionStatus" role="status">No game loaded yet.</p>
+      <p><span data-arcade-i18n>If a game does not load, check your connection or </span><a id="actionOpen" href="https://tibogames.com/embed/bubble-shooter/" target="_blank" rel="noopener noreferrer" data-arcade-i18n>open the selected game in a new tab</a>.</p>
+      <div id="actionGame"></div>
+    </section>
+  </main>
+  <script>
+    const games = {
+      'bubble-shooter': { name: 'Bubble Shooter', url: 'https://tibogames.com/embed/bubble-shooter/' },
+      'brick-breaker': { name: 'Brick Breaker', url: 'https://tibogames.com/embed/brick-breaker/' },
+      '2048': { name: '2048', url: 'https://tibogames.com/embed/2048/' }
+    };
+    const choice = document.getElementById('actionChoice');
+    const openLink = document.getElementById('actionOpen');
+    const status = document.getElementById('actionStatus');
+
+    choice.addEventListener('change', () => {
+      openLink.href = games[choice.value].url;
+    });
+
+    document.getElementById('actionForm').addEventListener('submit', event => {
+      event.preventDefault();
+      const game = games[choice.value];
+      const container = document.createElement('div');
+      container.style.cssText = 'position:relative;width:100%;max-width:960px;aspect-ratio:4/3;margin:0 auto';
+      const frame = document.createElement('iframe');
+      frame.src = game.url;
+      frame.title = game.name + ' – free game by Tibo Games';
+      frame.allow = 'fullscreen; autoplay';
+      frame.allowFullscreen = true;
+      frame.loading = 'lazy';
+      frame.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:8px';
+      container.appendChild(frame);
+      document.getElementById('actionGame').replaceChildren(container);
+      status.dataset.gameName = game.name;
+      window.updateArcadeLanguage();
+    });
+  </script>
+  <script src="arcade-language.js"></script>
+</body>
+</html>

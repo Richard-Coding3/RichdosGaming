@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="stylesheet" href="graphics.css" />
-  <title>AI Assistant - Richdos Gaming</title>
+  <title>Help Assistant - Richdos Gaming</title>
   <link rel="stylesheet" href="style.css" />
   <style>
     .chat-wrap{display:grid;gap:10px}
@@ -13,15 +13,16 @@
     .msg.user{background:rgba(85,196,255,.25);border:1px solid rgba(85,196,255,.38)}
     .msg.ai{background:rgba(151,255,209,.2);border:1px solid rgba(151,255,209,.32)}
     .chat-row{display:flex;gap:8px}
-    .chat-row input{flex:1}
+    .chat-row input{flex:1;min-width:0}
+    @media(max-width:600px){.chat-row{flex-wrap:wrap}.chat-row input{flex-basis:100%}}
   </style>
 </head>
 <body>
   <main class="hub">
     <header class="hero">
       <p class="brand">Richdos Gaming Website</p>
-      <h1>AI Assistant</h1>
-      <p class="tag">Use this helper when mods/helpers are offline.</p>
+      <h1>Help Assistant</h1>
+      <p class="tag">A simple offline guide with preset answers, not an AI or a live support person.</p>
     </header>
 
     <section class="about">
@@ -31,6 +32,7 @@
         <a href="account.html">Account</a> |
         <a href="shop.html">Shop</a> |
         <a href="inventory.html">Inventory</a> |
+        <a href="help-center.html">Help Center</a> |
         <a href="updates.html">Updates</a>
       </p>
       <p id="aiSummary">Loading assistant...</p>
@@ -39,10 +41,13 @@
     <section class="about stack">
       <article class="mini-card chat-wrap">
         <h2>Ask For Help</h2>
-        <div id="chatLog" class="chat-log"></div>
+        <p>Questions stay in this page. Never enter passwords, email addresses, or other private information.</p>
+        <div id="chatLog" class="chat-log" role="log" aria-live="polite" aria-label="Help conversation"></div>
         <div class="chat-row">
+          <label for="chatInput">Your question</label>
           <input id="chatInput" class="input" type="text" maxlength="240" placeholder="Ask about trading, rooms, shop, locks, streaks..." />
           <button id="sendBtn" class="btn" type="button">Send</button>
+          <button id="clearChatBtn" class="btn" type="button">Clear chat</button>
         </div>
       </article>
 
@@ -54,6 +59,9 @@
           <button class="btn" data-q="How to trade with friends?">Trading</button>
           <button class="btn" data-q="How do locked games unlock?">Locked Games</button>
           <button class="btn" data-q="How to contact admin?">Admin Help</button>
+          <button class="btn" data-q="How do I recover my account?">Account recovery</button>
+          <button class="btn" data-q="Why won't a game load?">Game not loading</button>
+          <button class="btn" data-q="How do I join Discord?">Discord</button>
         </div>
       </article>
     </section>
@@ -73,6 +81,21 @@
 
     function aiReply(q) {
       const t = String(q || '').toLowerCase();
+      if (/\b(password|recover|recovery|reset|email|sign.?in|login|account)\b/.test(t)) {
+        return 'Profiles are currently stored in your browser and email recovery is not available. Clearing browser data may remove local progress. Do not share passwords or use your email password here. See the Help Center for more information.';
+      }
+      if (/\b(discord|community)\b/.test(t)) {
+        return 'Open the Community page for server setup instructions. No Discord server invite is connected to this site yet.';
+      }
+      if (/\b(load|loading|embed|blank|broken|error)\b/.test(t)) {
+        return 'For an online game, check your internet connection and try the new-tab link. For local games, try reopening the game from the home game finder. Include the game name and error in a local help note, but never include private information.';
+      }
+      if (/\b(music|song|sound|audio|volume)\b/.test(t)) {
+        return 'Open Song player in the music bar and choose a recording or video. Press play if your browser blocks autoplay; online videos require an internet connection.';
+      }
+      if (/\b(search|find|game finder)\b/.test(t)) {
+        return 'On the homepage, use Find a game to search by name, or choose Show all games to browse the library.';
+      }
       if (t.includes('multiplayer') || t.includes('room')) {
         return 'Go to Account page, join/create a room code, then open multiplayer-only games from Home. They show live room leaderboard while playing.';
       }
@@ -86,19 +109,19 @@
         return 'Locked games can require streak, credits, rank points, or crate keys. The lock card tells exactly what is missing.';
       }
       if (t.includes('ban') || t.includes('admin') || t.includes('moderat')) {
-        return 'Owner/admin/mod controls are in Account moderation panel. Include clear reason and duration when banning.';
+        return 'Reports and help notes are stored only in this browser and are not sent to an administrator. The Help Center explains the current support limitations.';
       }
       if (t.includes('streak')) {
         return 'Open Streak page daily. Day 7 gives a profile reward (first week), day 14 unlocks Grinder rank.';
       }
-      return 'I can help with rooms, shop, inventory, crates, streaks, friends, and trading. Try asking one of those directly.';
+      return 'I use preset answers and did not recognize that question. Try a quick-help button, or ask about game loading, account recovery, Discord, rooms, crates, trading, music, or locked games.';
     }
 
     async function init() {
       await RGW.syncCurrentAccountFromLan();
       const me = RGW.getAccount();
-      document.getElementById('aiSummary').textContent = `AI helper online for ${me.username}.`; 
-      addMsg('Hi! I am your assistant when helpers are offline. Ask anything about the website systems.', 'ai');
+      document.getElementById('aiSummary').textContent = `Offline help guide for ${me ? me.username : 'Guest'}.`;
+      addMsg('Hi! Choose a quick-help topic or ask a question. I use preset answers and cannot contact staff.', 'ai');
     }
 
     function send() {
@@ -108,10 +131,14 @@
       addMsg(q, 'user');
       input.value = '';
       const r = aiReply(q);
-      setTimeout(() => addMsg(r, 'ai'), 180);
+      addMsg(r, 'ai');
     }
 
     document.getElementById('sendBtn').addEventListener('click', send);
+    document.getElementById('clearChatBtn').addEventListener('click', () => {
+      log.replaceChildren();
+      document.getElementById('chatInput').focus();
+    });
     document.getElementById('chatInput').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') send();
     });

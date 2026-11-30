@@ -9,12 +9,12 @@
     body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #10213c; color: #eef8ff; font-family: Trebuchet MS, sans-serif; }
     .shell { width: min(95vw, 920px); text-align: center; }
     a { color: #9ed8ff; }
-    #game { margin: 10px auto; width: min(94vw, 860px); height: 420px; border: 1px solid #8fc0df; border-radius: 10px; background: linear-gradient(#164a8f, #1b2d50); position: relative; overflow: hidden; }
+    #game { margin: 10px auto; width: min(94vw, 860px); height: 420px; border: 1px solid #8fc0df; border-radius: 10px; background: radial-gradient(circle at 75% 20%, rgba(255,235,174,.85) 0 22px, rgba(255,235,174,.12) 23px 42px, transparent 43px), radial-gradient(ellipse at 18% 80%, #41688b 0 18%, transparent 18.5%), radial-gradient(ellipse at 72% 95%, #375674 0 30%, transparent 30.5%), linear-gradient(#2c79b0, #9ad4db 68%, #416a78); position: relative; overflow: hidden; }
     .player, .platform, .gem, .haz { position: absolute; }
-    .player { width: 26px; height: 26px; background: #ffe08a; border-radius: 6px; }
-    .platform { height: 14px; background: rgba(230,245,255,.35); border: 1px solid rgba(255,255,255,.35); border-radius: 8px; }
-    .gem { width: 14px; height: 14px; border-radius: 999px; background: #9dffe7; }
-    .haz { width: 24px; height: 24px; border-radius: 999px; background: #ff8d8d; }
+    .player { width: 26px; height: 26px; background: linear-gradient(140deg, #fff4bd 10%, #ffc55e 65%, #d99243); border-radius: 6px; box-shadow: inset 0 0 0 2px rgba(255,255,255,.4), 0 4px 8px rgba(21,51,75,.35); }
+    .platform { height: 14px; background: linear-gradient(#d5faff 0 24%, #6badbc 25% 60%, #42778c); border: 1px solid rgba(255,255,255,.55); border-radius: 8px; box-shadow: 0 4px 6px rgba(15,38,64,.25); }
+    .gem { width: 14px; height: 14px; border-radius: 4px; background: linear-gradient(135deg, #f1fff8, #48e3c2); box-shadow: 0 0 10px #d5fff3; }
+    .haz { width: 24px; height: 24px; border-radius: 999px; background: radial-gradient(circle at 30% 25%, #ffdfbf, #ff7778 40%, #a73757); box-shadow: 0 0 8px rgba(255,93,105,.6); }
     button, select { border: 1px solid #97c6e4; border-radius: 8px; background: #275074; color: #eef9ff; padding: 8px 10px; }
   </style>
 </head>
@@ -32,7 +32,7 @@
       </select>
       <button id="newGame" type="button">New Run</button>
     </p>
-    <div id="game"></div>
+    <div id="game" data-world-width="860" data-world-height="420"></div>
     <p id="hud"></p>
   </div>
   <script>
@@ -210,6 +210,7 @@
     reset();
     loop();
   </script>
+  <script src="fit-world.js"></script>
   <script src="../player-system.js"></script>
   <script src="../music-system.js"></script>
 </body>

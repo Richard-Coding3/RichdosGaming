@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620">
+  <defs>
+    <linearGradient id="sky" x2="1" y2="1"><stop stop-color="#181b4a"/><stop offset=".55" stop-color="#25315d"/><stop offset="1" stop-color="#543257"/></linearGradient>
+    <radialGradient id="halo"><stop stop-color="#f8a58d" stop-opacity=".8"/><stop offset="1" stop-color="#f8a58d" stop-opacity="0"/></radialGradient>
+    <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffe4ae"/><stop offset="1" stop-color="#fa9e95"/></linearGradient>
+    <linearGradient id="land" x2="1" y2="1"><stop stop-color="#3b7c86"/><stop offset="1" stop-color="#243b64"/></linearGradient>
+    <linearGradient id="rock" x2="0" y2="1"><stop stop-color="#466b7b"/><stop offset="1" stop-color="#26334f"/></linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1200v620H0z"/>
+  <circle cx="871" cy="219" r="220" fill="url(#halo)"/>
+  <circle cx="871" cy="219" r="102" fill="url(#sun)"/>
+  <g fill="#e0fff8" opacity=".8"><circle cx="580" cy="80" r="2"/><circle cx="720" cy="140" r="3"/><circle cx="1019" cy="76" r="2"/><circle cx="1096" cy="270" r="3"/><circle cx="454" cy="245" r="2"/><circle cx="905" cy="66" r="2"/></g>
+  <g fill="none" stroke="#fdd6cb" opacity=".38"><ellipse cx="872" cy="218" rx="190" ry="48" transform="rotate(-16 872 218)"/><ellipse cx="872" cy="218" rx="205" ry="62" transform="rotate(-16 872 218)"/></g>
+  <path d="M0 502 175 403l124 50 120-80 126 78 146-102 151 92 126-75 232 109v145H0z" fill="#222e53"/>
+  <path d="M0 546 180 476l159 72 153-96 171 86 143-75 161 66 233-52v143H0z" fill="#1b2646"/>
+  <g transform="translate(604 277)">
+    <path d="M46 177 228 214l192-65-84 122-111 53-112-58z" fill="url(#rock)"/>
+    <path d="M46 177 209 110l211 39-192 65z" fill="url(#land)" stroke="#a1e2d2" stroke-width="2"/>
+    <path d="m171 138 43-82 45 82z" fill="#76b8aa"/><path d="m197 93 17-37 18 37z" fill="#def8e8"/>
+    <path d="M288 145v-48h18v48M280 99l17-23 18 23z" fill="#c2eee1"/>
+    <path d="M114 159v-38h12v38m-23-33 17-30 17 30z" fill="#80cbb9"/>
+    <circle cx="321" cy="160" r="4" fill="#ffe5ae"/>
+  </g>
+  <g fill="none" stroke="#79e3d5" opacity=".35"><path d="M515 507c177-85 403-66 590 4"/><path d="M550 530c145-60 327-56 500 1"/></g>
+</svg>

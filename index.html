@@ -3,8 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>
+    if (/^#(?:invite_token|recovery_token|confirmation_token|email_change_token|access_token)=/.test(location.hash)) {
+      location.replace('account.html' + location.hash);
+    }
+  </script>
   <link rel="stylesheet" href="graphics.css" />
   <title>Richdos Gaming Website</title>
+  <link rel="icon" href="assets/richdos-emblem.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="style.css" />
   <style>
     .genre-launch {
@@ -80,15 +86,150 @@
       padding: 12px;
       background: linear-gradient(140deg, rgba(23, 61, 86, 0.94), rgba(16, 45, 30, 0.9));
     }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    .hero-actions a {
+      display: inline-block; padding: 10px 16px; border-radius: 9px;
+      color: #061c29; background: #8df2d1; font-weight: 800; text-decoration: none;
+    }
+    .hero-actions a + a { color: #e8faff; background: #244b6c; }
+    .game-finder input { width: 100%; }
+    .finder-list { max-height: 340px; }
+    .finder-list li { padding: 4px 0; }
+    .finder-count { margin: 0; }
+    .finder-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .finder-actions button { min-height: 44px; }
+    .finder-list.is-expanded { max-height: none; }
+    .home-hero {
+      position: relative;
+      overflow: hidden;
+      padding: clamp(24px, 4vw, 48px);
+      border: 1px solid rgba(135, 223, 255, .4);
+      border-radius: 22px;
+      background: linear-gradient(90deg, #0d1930 0%, rgba(13, 25, 48, .97) 34%, rgba(13, 25, 48, .45) 72%, rgba(13, 25, 48, .12) 100%),
+        url("assets/orbit-hero.svg") right center / auto 100% no-repeat, #111b38;
+    }
+    .home-hero::after {
+      content: none;
+    }
+    .home-hero h1 { max-width: 13ch; line-height: 1.02; font-size: clamp(2.4rem, 6vw, 4.7rem); margin: 16px 0; }
+    .home-hero .tag { max-width: 55ch; font-size: 1.05rem; line-height: 1.5; }
+    .home-hero .brand { display: inline-block; padding: 6px 10px; border: 1px solid #4d8995; border-radius: 99px; font-size: .72rem; font-weight: 800; letter-spacing: .13em; }
+    .home-hero .tag { max-width: 39ch; }
+    .hero-actions { position: relative; z-index: 1; }
+    .hero-actions a { padding: 12px 18px; border-radius: 10px; }
+    .home-section { padding: clamp(16px, 2.5vw, 24px); border-radius: 18px; }
+    .home-section h2 { font-size: 1.3rem; margin-bottom: 6px; }
+    .home-kicker { color: #8df2d1; font-size: .7rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    .featured-games { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 16px; }
+    .featured-game {
+      display: flex; flex-direction: column; justify-content: flex-end; min-height: 170px; padding: 18px;
+      border: 1px solid rgba(190, 231, 255, .3); border-radius: 14px; text-decoration: none;
+      background: radial-gradient(circle at 85% 15%, rgba(124, 245, 255, .32), transparent 35%),
+        linear-gradient(145deg, #153d60, #142037);
+      transition: transform .2s ease, border-color .2s ease;
+    }
+    .featured-game {
+      min-height: 240px;
+      background: linear-gradient(0deg, #0b172a 4%, rgba(9, 20, 38, .82) 38%, transparent 85%),
+        url("assets/asteroid-art.svg") center / cover no-repeat, #142037;
+    }
+    .featured-game:nth-child(2) {
+      background: linear-gradient(0deg, #17162e 4%, rgba(17, 18, 38, .82) 38%, transparent 85%),
+        url("assets/racing-art.svg") center / cover no-repeat, #162035;
+    }
+    .featured-game:nth-child(3) {
+      background: linear-gradient(0deg, #102623 4%, rgba(12, 32, 30, .82) 38%, transparent 85%),
+        url("assets/block-art.svg") center / cover no-repeat, #14283b;
+    }
+    .featured-game:hover { transform: translateY(-3px); border-color: #9af9e1; }
+    .featured-game small { color: #a7f4df; font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; }
+    .featured-game strong { color: #f3fbff; font-size: 1.2rem; margin: 6px 0; }
+    .featured-game span { color: #d7eafa; font-size: .85rem; }
+    .genre-launch a { min-height: 62px; display: grid; place-items: center; }
+    .genre-launch a { border-radius: 14px; border-color: rgba(149, 229, 244, .35); background: linear-gradient(135deg, #21375e, #164f50); }
+    .genre-launch a:nth-child(3n + 2) { background: linear-gradient(135deg, #42345f, #224769); }
+    .genre-launch a:nth-child(3n) { background: linear-gradient(135deg, #55405f, #573c37); }
+    .finder-list { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 7px; }
+    .finder-list li { margin: 0; padding: 0; }
+    .finder-list a { display: block; padding: 10px; border-radius: 8px; background: rgba(96, 188, 223, .09); text-decoration: none; }
+    .finder-list a:hover { background: rgba(96, 188, 223, .2); }
+    @media (max-width: 600px) {
+      .hero-actions a { flex: 1 1 140px; text-align: center; }
+      .genre-launch { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .genre-launch a { padding: 12px 8px; }
+      .hub { margin-top: 150px; margin-bottom: 110px; }
+      .home-hero::after { opacity: .45; right: -30%; }
+      .home-hero { background: linear-gradient(90deg, rgba(13,25,48,.96), rgba(13,25,48,.76)), url("assets/orbit-hero.svg") center / cover no-repeat, #111b38; }
+      .featured-games { grid-template-columns: 1fr; }
+      .featured-game { min-height: 190px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .featured-game { transition: none; } }
   </style>
+  <link rel="stylesheet" href="world-style.css" />
 </head>
-<body>
+<body class="world-page home-world">
+  <a class="skip-link" href="#find-games">Skip to game finder</a>
   <main class="hub">
-    <header class="hero">
+    <header class="hero home-hero world-hero">
       <p class="brand">Richdos Gaming Website</p>
-      <h1>Player Equipment Hub</h1>
-      <p class="tag">Start games here, then manage your loadout and inventory with quick buttons.</p>
+      <h1>Find your next game</h1>
+      <p class="tag">Explore arcade games, racing, puzzles and more. Your player gear and challenges are right here too.</p>
+      <nav class="world-actions" aria-label="Quick navigation">
+        <a href="#find-games">Find a game</a>
+        <a href="#genres">Browse genres</a>
+        <a href="online-arcade.html">Online arcade</a>
+        <a href="action-arcade.html">Action arcade</a>
+        <a href="miniblox.html">Play Miniblox</a>
+        <a href="community.html">Community</a>
+        <a href="account.html">Your account</a>
+      </nav>
     </header>
+
+    <section class="about home-section" id="find-games">
+      <h2>Game Finder + Daily Challenge</h2>
+      <div class="game-finder">
+        <label for="gameSearchInput">Search the game library</label>
+        <input id="gameSearchInput" class="input" type="search" placeholder="Search games (e.g. drift, zombie, minecraft)" autocomplete="off" aria-describedby="gameSearchCount" />
+        <div class="finder-actions">
+          <button id="gameSearchClear" class="btn" type="button" hidden>Clear search</button>
+          <button id="gameSearchToggle" class="btn" type="button" aria-controls="gameSearchList" aria-expanded="false">Show all games</button>
+        </div>
+        <p id="gameSearchCount" class="finder-count meta" aria-live="polite"></p>
+        <ul id="gameSearchList" class="finder-list"></ul>
+        <noscript>Turn on JavaScript to search, or browse the genre links below.</noscript>
+      </div>
+      <div class="challenge-card" style="margin-top:10px">
+        <h3 id="dailyChallengeTitle" style="margin:0 0 6px 0">Daily Challenge</h3>
+        <p id="dailyChallengeText" class="meta" style="margin:0 0 8px 0"></p>
+        <a id="dailyChallengeLink" href="games/asteroid-miner.html">Play Daily Challenge</a>
+      </div>
+    </section>
+
+    <section class="about home-section featured-section">
+      <div class="featured-heading">
+        <span class="home-kicker">Jump straight in</span>
+        <h2>Featured games</h2>
+        <p>Pick a world and start playing.</p>
+      </div>
+      <div class="featured-games">
+        <a class="featured-game" href="games/asteroid-miner.html"><small>Arcade / Action</small><strong>Asteroid Miner</strong><span>Blast through a field of drifting asteroids.</span></a>
+        <a class="featured-game" href="games/neon-drift-overdrive.html"><small>Racing / Speed</small><strong>Neon Drift Overdrive</strong><span>Hit the track and chase your best run.</span></a>
+        <a class="featured-game" href="games/minecraft-parkour.html"><small>Block worlds / Adventure</small><strong>Minecraft Parkour</strong><span>Jump your way through the course.</span></a>
+        <a class="featured-game" href="games/ocean-rescue.html"><small>Adventure / Rescue</small><strong>Ocean Rescue</strong><span>Navigate the sea and rescue swimmers.</span></a>
+      </div>
+    </section>
+
+    <section class="about home-section">
+      <div class="online-arcade-card">
+        <div>
+          <span class="home-kicker">More ways to play</span>
+          <h2>Online Arcade</h2>
+          <p>Play seven board, card and puzzle games without leaving the page.</p>
+          <a href="online-arcade.html">Explore the arcade</a>
+        </div>
+        <img src="assets/arcade-portal.svg" alt="" />
+      </div>
+    </section>
 
     <section class="about">
       <h2>Quick Systems</h2>
@@ -107,7 +248,7 @@
       <p id="homeStatus" class="status-line"></p>
     </section>
 
-    <section class="about">
+    <section class="about home-section" id="genres">
       <h2>Games By Genre</h2>
       <p>Use the big buttons below to jump into a genre page fast.</p>
       <div class="genre-launch">
@@ -119,19 +260,6 @@
         <a href="page-5-realistic.html">Realistic Games</a>
         <a href="page-6-party.html">Party Games</a>
         <a href="page-7-minecraft.html">Minecraft Style Games</a>
-      </div>
-    </section>
-
-    <section class="about">
-      <h2>Game Finder + Daily Challenge</h2>
-      <div class="game-finder">
-        <input id="gameSearchInput" class="input" type="text" placeholder="Search games (e.g. drift, zombie, minecraft)" />
-        <ul id="gameSearchList" class="finder-list"></ul>
-      </div>
-      <div class="challenge-card" style="margin-top:10px">
-        <h3 id="dailyChallengeTitle" style="margin:0 0 6px 0">Daily Challenge</h3>
-        <p id="dailyChallengeText" class="meta" style="margin:0 0 8px 0"></p>
-        <a id="dailyChallengeLink" href="games/asteroid-miner.html">Play Daily Challenge</a>
       </div>
     </section>
 
@@ -176,7 +304,7 @@
         <a href="games/skyline-drift-x.html">Skyline Drift X</a>
       </p>
       <p>
-        <a href="https://miniblox.io/" target="_blank" rel="noopener noreferrer">Miniblox.io (Online)</a>
+        <a href="miniblox.html">Miniblox.io (Online)</a>
       </p>
       <p class="meta">Tip: some games may still need unlock requirements from your progression system.</p>
     </section>
@@ -208,7 +336,7 @@
         <article class="feature-tile mini-mc"><h3>Minecraft Village Defense</h3><p>Protect the gate with quick tower placement waves.</p><a href="games/minecraft-village-defense.html">Open Village Defense</a></article>
         <article class="feature-tile mini-mc"><h3>Minecraft Crafting Quest</h3><p>Gather materials and craft your quest loadout.</p><a href="games/minecraft-crafting-quest.html">Open Crafting Quest</a></article>
         <article class="feature-tile mini-mc"><h3>Minecraft Nether Escape</h3><p>Survive platform jumps over dangerous lava routes.</p><a href="games/minecraft-nether-escape.html">Open Nether Escape</a></article>
-        <article class="feature-tile mini-mc"><h3>Miniblox.io</h3><p>External multiplayer sandbox with the right vibe.</p><a href="https://miniblox.io/" target="_blank" rel="noopener noreferrer">Play Miniblox.io</a></article>
+        <article class="feature-tile mini-mc"><h3>Miniblox.io</h3><p>External multiplayer sandbox with the right vibe.</p><a href="miniblox.html">Play Miniblox.io</a></article>
       </div>
     </section>
 
@@ -267,9 +395,11 @@
 
     <footer class="foot">
       <p>Richdos Gaming Website | Keep building, keep creating.</p>
+      <p>&copy; 2026 Richdos Gaming for original site content. Third-party games, music, and trademarks belong to their respective owners; see the <a href="HOW-TO-RUN.md">credits</a>.</p>
     </footer>
   </main>
   <script src="player-system.js"></script>
+  <script src="crate-reveal.js"></script>
   <script>
     function esc(text) {
       return String(text || "").replace(/[&<>\"]/g, function (c) {
@@ -314,20 +444,61 @@
         { name: 'Zombie Apocalypse Shooter', href: 'games/zombie.html' },
         { name: 'Urban Sniper', href: 'games/urban-sniper.html' },
         { name: 'Stealth Heist', href: 'games/stealth-heist.html' },
-        { name: 'Target Blast', href: 'games/target-blast.html' }
+        { name: 'Target Blast', href: 'games/target-blast.html' },
+        { name: 'Bike Trial', href: 'games/bike-trial.html' },
+        { name: 'Block Builder', href: 'games/block-builder.html' },
+        { name: 'Canyon Drift', href: 'games/canyon-drift.html' },
+        { name: 'City Parking Pro', href: 'games/city-parking-pro.html' },
+        { name: 'Color Rush', href: 'games/color-rush.html' },
+        { name: 'Drift City Sim', href: 'games/drift-city-sim.html' },
+        { name: 'Farm Day', href: 'games/farm-day.html' },
+        { name: 'Island Tycoon', href: 'games/island-tycoon.html' },
+        { name: 'Laser Gauntlet', href: 'games/laser-gauntlet.html' },
+        { name: 'Maze Escape', href: 'games/maze-escape.html' },
+        { name: 'Mech Defense', href: 'games/mech-defense.html' },
+        { name: 'Memory Flip', href: 'games/memory-flip.html' },
+        { name: 'Mine Crafter Survival', href: 'games/mine-crafter-survival.html' },
+        { name: 'Minecraft Cave Raider', href: 'games/minecraft-cave-raider.html' },
+        { name: 'Minecraft Crafting Quest', href: 'games/minecraft-crafting-quest.html' },
+        { name: 'Minecraft Nether Escape', href: 'games/minecraft-nether-escape.html' },
+        { name: 'Minecraft Redstone Rush', href: 'games/minecraft-redstone-rush.html' },
+        { name: 'Number Ninja', href: 'games/number-ninja.html' },
+        { name: 'Ocean Rescue', href: 'games/ocean-rescue.html' },
+        { name: 'Orbit Runner', href: 'games/orbit-runner.html' },
+        { name: 'Pattern Guard', href: 'games/pattern-guard.html' },
+        { name: 'Penalty Pro', href: 'games/penalty-pro.html' },
+        { name: 'Quick Dodge', href: 'games/quick-dodge.html' },
+        { name: 'Sky Hop', href: 'games/sky-hop.html' },
+        { name: 'Skyblock Fortress', href: 'games/skyblock-fortress.html' },
+        { name: 'Snake Rush', href: 'games/snake-rush.html' },
+        { name: 'Tower Commander', href: 'games/tower-commander.html' },
+        { name: 'Word Sprint', href: 'games/word-sprint.html' }
       ];
+
+      let showAllGames = false;
 
       function renderGameSearch(term) {
         const clean = String(term || '').toLowerCase().trim();
         const list = document.getElementById('gameSearchList');
         const matches = GAME_FINDER_ITEMS.filter(function (g) {
           return !clean || g.name.toLowerCase().indexOf(clean) >= 0;
-        }).slice(0, 12);
+        }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+        const shown = clean || showAllGames ? matches : matches.slice(0, 12);
+        const toggle = document.getElementById('gameSearchToggle');
+        document.getElementById('gameSearchClear').hidden = !clean;
+        toggle.hidden = !!clean;
+        toggle.textContent = showAllGames ? 'Show fewer games' : 'Show all games';
+        toggle.setAttribute('aria-expanded', String(showAllGames));
+        list.classList.toggle('is-expanded', !!clean || showAllGames);
+        document.getElementById('gameSearchCount').textContent = clean
+          ? matches.length + (matches.length === 1 ? ' game found' : ' games found')
+          : showAllGames ? 'Showing all ' + matches.length + ' games.'
+            : 'Showing ' + shown.length + ' of ' + matches.length + ' games. Search or show all games.';
         if (!matches.length) {
           list.innerHTML = '<li>No games found for that search.</li>';
           return;
         }
-        list.innerHTML = matches.map(function (g) {
+        list.innerHTML = shown.map(function (g) {
           return '<li><a href="' + esc(g.href) + '">' + esc(g.name) + '</a></li>';
         }).join('');
       }
@@ -353,6 +524,14 @@
     async function renderHomeEquipment() {
       await RGW.syncCurrentAccountFromLan();
       const user = RGW.getAccount();
+      if (!user) {
+        document.getElementById('homeSummary').textContent = 'Playing as a guest. Sign in to manage your gear.';
+        document.getElementById('lockedGamesGrid').textContent = 'Sign in to view and unlock games.';
+        ['crateButtons', 'tagButtons', 'picButtons'].forEach(function (id) {
+          document.getElementById(id).textContent = 'Sign in to manage your equipment.';
+        });
+        return;
+      }
       const inv = RGW.getInventory(user.username);
       const tags = RGW.getTagShop();
       const pics = RGW.getProfilePicShop();
@@ -401,9 +580,11 @@
         }).join(' ');
         crateWrap.querySelectorAll('button[data-open]').forEach(function (btn) {
           btn.addEventListener('click', async function () {
+            btn.disabled = true;
             const id = btn.getAttribute('data-open');
             const result = RGW.openInventoryCrate(id);
             document.getElementById('homeStatus').textContent = result.message || '';
+            if (result.ok) await showCrateReveal(result);
             await renderHomeEquipment();
           });
         });
@@ -459,11 +640,17 @@
     document.getElementById('gameSearchInput').addEventListener('input', function (e) {
       renderGameSearch(e.target.value || '');
     });
+    document.getElementById('gameSearchClear').addEventListener('click', function () {
+      const input = document.getElementById('gameSearchInput');
+      input.value = '';
+      renderGameSearch('');
+      input.focus();
+    });
+    document.getElementById('gameSearchToggle').addEventListener('click', function () {
+      showAllGames = !showAllGames;
+      renderGameSearch(document.getElementById('gameSearchInput').value);
+    });
   </script>
   <script src="music-system.js"></script>
 </body>
 </html>
-
-
-
-

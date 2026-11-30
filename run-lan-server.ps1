@@ -9,7 +9,6 @@ $sharedRoomsPath = Join-Path $Root 'shared-rooms.json'
 $sharedWeeklyCompPath = Join-Path $Root 'shared-weekly-comp.json'
 $sharedModerationPath = Join-Path $Root 'shared-moderation.json'
 $ownerName = 'Bob123meep'
-$ownerPassword = 'Bob123meep'
 
 function Parse-QueryString([string]$Query) {
   $result = @{}
@@ -165,17 +164,31 @@ function Merge-SharedAccount([hashtable]$Map, [string]$Username, [hashtable]$Q) 
 
 function Get-RoomsList {
   if (-not (Test-Path $sharedRoomsPath)) { return @() }
-  try {
-    $raw = Get-Content $sharedRoomsPath -Raw -Encoding UTF8
-    if ([string]::IsNullOrWhiteSpace($raw)) { return @() }
-    $obj = $raw | ConvertFrom-Json
-    if ($obj -is [System.Array]) { return @($obj) }
-  } catch {}
-  return @()
+  $raw = Get-Content $sharedRoomsPath -Raw -Encoding UTF8
+  if ([string]::IsNullOrWhiteSpace($raw)) { throw 'Room data is empty' }
+  $obj = ConvertFrom-Json -InputObject $raw -ErrorAction Stop
+  if ($null -eq $obj) { return @() }
+  $rooms = @()
+  foreach ($item in @($obj)) {
+    $room = @{}
+    foreach ($property in $item.PSObject.Properties) { $room[$property.Name] = $property.Value }
+    if (-not $room.ContainsKey('code')) { throw 'Invalid room data' }
+    $scores = @{}
+    if ($room.scores) {
+      foreach ($game in $room.scores.PSObject.Properties) {
+        $players = @{}
+        foreach ($player in $game.Value.PSObject.Properties) { $players[$player.Name] = $player.Value }
+        $scores[$game.Name] = $players
+      }
+    }
+    $room.scores = $scores
+    $rooms += $room
+  }
+  return $rooms
 }
 
 function Save-RoomsList([object[]]$Rooms) {
-  $json = @($Rooms) | ConvertTo-Json -Depth 8
+  $json = ConvertTo-Json -InputObject @($Rooms) -Depth 8
   Set-Content -Path $sharedRoomsPath -Value $json -Encoding UTF8
 }
 
@@ -187,7 +200,7 @@ function Join-Room([string]$RoomCode, [string]$Username) {
   }
   if ($room.Length -gt 12) { $room = $room.Substring(0, 12) }
 
-  $rooms = Get-RoomsList
+  $rooms = @(Get-RoomsList)
   $found = $null
   foreach ($r in $rooms) {
     if ([string]$r.code -eq $room) { $found = $r; break }
@@ -217,7 +230,7 @@ function Set-Room-Score([string]$RoomCode, [string]$GameId, [string]$Username, [
     return @{ ok = $false; error = 'room, game, username required' }
   }
 
-  $rooms = Get-RoomsList
+  $rooms = @(Get-RoomsList)
   $found = $null
   foreach ($r in $rooms) {
     if ([string]$r.code -eq $room) { $found = $r; break }
@@ -231,12 +244,12 @@ function Set-Room-Score([string]$RoomCode, [string]$GameId, [string]$Username, [
   }
 
   if (-not $found.scores) { $found.scores = @{} }
-  $gameScores = $found.scores.$game
+  $gameScores = $found.scores[$game]
   if (-not $gameScores) { $gameScores = @{} }
-  $current = Get-SafeInt $gameScores.$user
+  $current = Get-SafeInt $gameScores[$user]
   $next = [Math]::Max($current, [Math]::Max(0, $Score))
-  $gameScores.$user = $next
-  $found.scores.$game = $gameScores
+  $gameScores[$user] = $next
+  $found.scores[$game] = $gameScores
   $found.updatedAt = (Get-Date).ToString('o')
   Save-RoomsList -Rooms $rooms
   return @{ ok = $true; best = $next }
@@ -249,7 +262,7 @@ function Get-Room-Scores([string]$RoomCode, [string]$GameId) {
     return @{ ok = $false; error = 'room and game required'; scores = @() }
   }
 
-  $rooms = Get-RoomsList
+  $rooms = @(Get-RoomsList)
   $found = $null
   foreach ($r in $rooms) {
     if ([string]$r.code -eq $room) { $found = $r; break }
@@ -257,17 +270,17 @@ function Get-Room-Scores([string]$RoomCode, [string]$GameId) {
   if (-not $found) { return @{ ok = $false; error = 'room not found'; scores = @() } }
   if (-not $found.scores) { return @{ ok = $true; scores = @() } }
 
-  $gameScores = $found.scores.$game
+  $gameScores = $found.scores[$game]
   if (-not $gameScores) { return @{ ok = $true; scores = @() } }
 
   $items = @()
-  if ($gameScores.PSObject -and $gameScores.PSObject.Properties) {
-    foreach ($p in $gameScores.PSObject.Properties) {
-      $items += [ordered]@{ username = [string]$p.Name; score = Get-SafeInt $p.Value }
-    }
-  } elseif ($gameScores -is [System.Collections.IDictionary]) {
+  if ($gameScores -is [System.Collections.IDictionary]) {
     foreach ($k in $gameScores.Keys) {
       $items += [ordered]@{ username = [string]$k; score = Get-SafeInt $gameScores[$k] }
+    }
+  } elseif ($gameScores.PSObject -and $gameScores.PSObject.Properties) {
+    foreach ($p in $gameScores.PSObject.Properties) {
+      $items += [ordered]@{ username = [string]$p.Name; score = Get-SafeInt $p.Value }
     }
   }
   $items = @($items | Sort-Object -Property @{ Expression = { Get-SafeInt $_.score }; Descending = $true }, @{ Expression = { [string]$_.username }; Descending = $false })
@@ -283,7 +296,7 @@ function Set-Room-Game([string]$RoomCode, [string]$GameId, [string]$Username) {
   }
   if ($game.Length -gt 32) { $game = $game.Substring(0, 32) }
 
-  $rooms = Get-RoomsList
+  $rooms = @(Get-RoomsList)
   $found = $null
   foreach ($r in $rooms) {
     if ([string]$r.code -eq $room) { $found = $r; break }
@@ -293,7 +306,7 @@ function Set-Room-Game([string]$RoomCode, [string]$GameId, [string]$Username) {
     return @{ ok = $false; error = 'user not in room' }
   }
 
-  $found.game = $game
+  $found['game'] = $game
   $found.updatedAt = (Get-Date).ToString('o')
   Save-RoomsList -Rooms $rooms
   return @{ ok = $true; room = $found }
@@ -307,7 +320,7 @@ function Kick-Room-Player([string]$RoomCode, [string]$TargetUsername, [string]$R
     return @{ ok = $false; error = 'room, target, username required' }
   }
 
-  $rooms = Get-RoomsList
+  $rooms = @(Get-RoomsList)
   $found = $null
   foreach ($r in $rooms) {
     if ([string]$r.code -eq $room) { $found = $r; break }
@@ -324,21 +337,7 @@ function Kick-Room-Player([string]$RoomCode, [string]$TargetUsername, [string]$R
   }
   $found.members = $nextMembers
 
-  if ($found.scores) {
-    if ($found.scores.PSObject -and $found.scores.PSObject.Properties) {
-      foreach ($gp in $found.scores.PSObject.Properties) {
-        $gs = $found.scores.($gp.Name)
-        if ($gs -and $gs.PSObject -and $gs.PSObject.Properties) {
-          foreach ($sp in @($gs.PSObject.Properties)) {
-            if ([string]$sp.Name -eq $target) {
-              $gs.PSObject.Properties.Remove($sp.Name)
-            }
-          }
-          $found.scores.($gp.Name) = $gs
-        }
-      }
-    }
-  }
+  foreach ($gameScores in $found.scores.Values) { $gameScores.Remove($target) }
 
   $found.updatedAt = (Get-Date).ToString('o')
   Save-RoomsList -Rooms $rooms
@@ -551,6 +550,7 @@ function Get-ContentType([string]$Path) {
     '.gif'  { return 'image/gif' }
     '.webp' { return 'image/webp' }
     '.svg'  { return 'image/svg+xml' }
+    '.mp3'  { return 'audio/mpeg' }
     '.ico'  { return 'image/x-icon' }
     default { return 'application/octet-stream' }
   }
@@ -668,7 +668,7 @@ while ($true) {
       }
 
       if ($pathNoQuery -eq '/api/rooms') {
-        $rooms = Get-RoomsList
+        $rooms = @(Get-RoomsList)
         $json = @{ rooms = $rooms } | ConvertTo-Json -Depth 8
         $body = [Text.Encoding]::UTF8.GetBytes($json)
         Write-HttpResponse -Stream $stream -StatusCode 200 -StatusText 'OK' -ContentType 'application/json; charset=utf-8' -Body $body -HeadOnly $headOnly
@@ -756,33 +756,8 @@ while ($true) {
       }
 
       if ($pathNoQuery -eq '/api/weekly-comp-set') {
-        $uri = [Uri]("http://localhost$rawPath")
-        $q = Parse-QueryString $uri.Query
-        $u = [string]$q['username']
-        $p = [string]$q['password']
-        if ($u -ne $ownerName -or $p -ne $ownerPassword) {
-          $body = [Text.Encoding]::UTF8.GetBytes('{"ok":false,"error":"owner auth failed"}')
-          Write-HttpResponse -Stream $stream -StatusCode 403 -StatusText 'Forbidden' -ContentType 'application/json; charset=utf-8' -Body $body -HeadOnly $headOnly
-          continue
-        }
-
-        $title = ([string]$q['title']).Trim()
-        $theme = ([string]$q['theme']).Trim()
-        $deadline = ([string]$q['deadline']).Trim()
-        if ([string]::IsNullOrWhiteSpace($title)) { $title = 'Weekly Drawing Competition' }
-        if ($title.Length -gt 80) { $title = $title.Substring(0, 80) }
-        if ($theme.Length -gt 80) { $theme = $theme.Substring(0, 80) }
-        if ($deadline.Length -gt 40) { $deadline = $deadline.Substring(0, 40) }
-
-        Save-WeeklyComp -Comp @{
-          title = $title
-          theme = $theme
-          deadline = $deadline
-          host = $u
-          updatedAt = (Get-Date).ToString('o')
-        }
-        $body = [Text.Encoding]::UTF8.GetBytes('{"ok":true}')
-        Write-HttpResponse -Stream $stream -StatusCode 200 -StatusText 'OK' -ContentType 'application/json; charset=utf-8' -Body $body -HeadOnly $headOnly
+        $body = [Text.Encoding]::UTF8.GetBytes('{"ok":false,"error":"owner authentication is disabled"}')
+        Write-HttpResponse -Stream $stream -StatusCode 403 -StatusText 'Forbidden' -ContentType 'application/json; charset=utf-8' -Body $body -HeadOnly $headOnly
         continue
       }
 
@@ -855,7 +830,6 @@ while ($true) {
         $uri = [Uri]("http://localhost$rawPath")
         $q = Parse-QueryString $uri.Query
         $u = Sanitize-Username ([string]$q['username'])
-        $p = [string]$q['password']
         $target = Sanitize-Username ([string]$q['target'])
         $role = ([string]$q['role']).ToLowerInvariant()
         if ([string]::IsNullOrWhiteSpace($target)) {
@@ -871,8 +845,8 @@ while ($true) {
           Write-HttpResponse -Stream $stream -StatusCode 403 -StatusText 'Forbidden' -ContentType 'application/json; charset=utf-8' -Body $body -HeadOnly $headOnly
           continue
         }
-        if ($isOwnerActor -and $p -ne $ownerPassword) {
-          $body = [Text.Encoding]::UTF8.GetBytes('{"ok":false,"error":"owner auth failed"}')
+        if ($isOwnerActor) {
+          $body = [Text.Encoding]::UTF8.GetBytes('{"ok":false,"error":"owner authentication is disabled"}')
           Write-HttpResponse -Stream $stream -StatusCode 403 -StatusText 'Forbidden' -ContentType 'application/json; charset=utf-8' -Body $body -HeadOnly $headOnly
           continue
         }
@@ -933,22 +907,8 @@ while ($true) {
       }
 
       if ($pathNoQuery -eq '/api/reset-leaderboard') {
-        $uri = [Uri]("http://localhost$rawPath")
-        $q = Parse-QueryString $uri.Query
-        $u = Sanitize-Username ([string]$q['username'])
-        $p = [string]$q['password']
-        if ($u -ne $ownerName -or $p -ne $ownerPassword) {
-          $body = [Text.Encoding]::UTF8.GetBytes('{"ok":false,"error":"owner auth failed"}')
-          Write-HttpResponse -Stream $stream -StatusCode 403 -StatusText 'Forbidden' -ContentType 'application/json; charset=utf-8' -Body $body -HeadOnly $headOnly
-          continue
-        }
-
-        $fresh = @{}
-        $fresh[$ownerName] = New-EmptySharedAccount -Username $ownerName
-        $fresh[$ownerName].role = 'owner'
-        Save-SharedLeaderboardMap -Map $fresh
-        $body = [Text.Encoding]::UTF8.GetBytes('{"ok":true}')
-        Write-HttpResponse -Stream $stream -StatusCode 200 -StatusText 'OK' -ContentType 'application/json; charset=utf-8' -Body $body -HeadOnly $headOnly
+        $body = [Text.Encoding]::UTF8.GetBytes('{"ok":false,"error":"owner authentication is disabled"}')
+        Write-HttpResponse -Stream $stream -StatusCode 403 -StatusText 'Forbidden' -ContentType 'application/json; charset=utf-8' -Body $body -HeadOnly $headOnly
         continue
       }
 

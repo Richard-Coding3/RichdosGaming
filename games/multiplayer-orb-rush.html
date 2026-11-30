@@ -27,6 +27,7 @@
   <div id="arena"></div>
 
   <script src="../player-system.js"></script>
+  <script src="room-scoreboard.js"></script>
   <script>
     const GAME_ID='multiplayer-orb-rush';
     const room = RGW.getCurrentRoomCode() || new URLSearchParams(location.search).get('room') || '';
@@ -56,14 +57,7 @@
       setTimeout(()=>{if(o.parentNode)o.remove();},1800);
     }
 
-    async function syncBoard(){
-      if(!alive) return;
-      await RGW.submitRoomScore(GAME_ID, score, room);
-      const board = await RGW.getRoomLeaderboard(GAME_ID, room);
-      const items = (board && board.scores) ? board.scores : [];
-      if(!items.length){ rows.innerHTML='<li>Waiting for players...</li>'; return; }
-      rows.innerHTML = items.slice(0,8).map(r=>`<li>${r.username}: ${r.score}</li>`).join('');
-    }
+    const scoreboard = room ? createRoomScoreboard(GAME_ID, room, rows, () => score, 1500) : null;
 
     function tick(){
       if(!alive) return;
@@ -72,17 +66,16 @@
       if(timeLeft<=0){
         alive=false;
         hud.textContent=`Game Over | Score: ${score}`;
+        if (scoreboard) scoreboard.finish();
         return;
       }
       if(Math.random()<0.65) spawnOrb();
     }
 
     setInterval(tick,1000);
-    setInterval(syncBoard,1500);
     hud.textContent=`Room: ${room} | Score: ${score} | Time: ${timeLeft}`;
   </script>
   <script src="../music-system.js"></script>
 </body>
 </html>
-
 

@@ -5,7 +5,6 @@
   const SHARED_CACHE_KEY = "rgw_shared_board_cache_v1";
   const ADMIN_USERS = new Set(["bob123meep"]);
   const OWNER_USERS = new Set(["bob123meep"]);
-  const OWNER_PASSWORD = "Bob123meep";
   const ROOM_CACHE_KEY = "rgw_room_cache_v1";
   const CURRENT_ROOM_KEY = "rgw_current_room_v1";
   const MOD_CACHE_KEY = "rgw_mod_cache_v1";
@@ -137,6 +136,35 @@
 
   const GLOBAL_TRANSLATIONS = {
     es: {
+      "Find your next game": "Encuentra tu próximo juego",
+      "Explore arcade games, racing, puzzles and more. Your player gear and challenges are right here too.": "Explora juegos arcade, carreras, puzles y mucho más. Tu equipo y desafíos también están aquí.",
+      "Find a game": "Buscar un juego",
+      "Browse genres": "Explorar géneros",
+      "Online arcade": "Arcade en línea",
+      "Action arcade": "Arcade de acción",
+      "Play Miniblox": "Jugar a Miniblox",
+      "Community": "Comunidad",
+      "Your account": "Tu cuenta",
+      "Jump straight in": "Empieza a jugar",
+      "Featured games": "Juegos destacados",
+      "Pick a world and start playing.": "Elige un mundo y empieza a jugar.",
+      "More ways to play": "Más formas de jugar",
+      "Online Arcade": "Arcade en línea",
+      "Explore the arcade": "Explorar el arcade",
+      "Quick Systems": "Accesos rápidos",
+      "Games By Genre": "Juegos por género",
+      "Use the big buttons below to jump into a genre page fast.": "Usa los botones para abrir rápidamente una categoría.",
+      "Game Finder + Daily Challenge": "Buscador de juegos y desafío diario",
+      "Search the game library": "Buscar en la biblioteca de juegos",
+      "Search games (e.g. drift, zombie, minecraft)": "Buscar juegos (ej. drift, zombie, minecraft)",
+      "Daily Challenge": "Desafío diario",
+      "Play Daily Challenge": "Jugar al desafío diario",
+      "Latest Release Notes": "Últimas notas de actualización",
+      "New Game": "Nuevo juego",
+      "New Run": "Nueva partida",
+      "Restart": "Reiniciar",
+      "Level:": "Nivel:",
+      "Play": "Jugar",
       "Home": "Inicio",
       "Account": "Cuenta",
       "Shop": "Tienda",
@@ -173,6 +201,35 @@
       "Create / Switch": "Crear / Cambiar"
     },
     fr: {
+      "Find your next game": "Trouvez votre prochain jeu",
+      "Explore arcade games, racing, puzzles and more. Your player gear and challenges are right here too.": "Explorez des jeux d'arcade, de course, des casse-têtes et plus encore. Retrouvez aussi votre équipement et vos défis ici.",
+      "Find a game": "Trouver un jeu",
+      "Browse genres": "Explorer les catégories",
+      "Online arcade": "Arcade en ligne",
+      "Action arcade": "Arcade d'action",
+      "Play Miniblox": "Jouer à Miniblox",
+      "Community": "Communauté",
+      "Your account": "Votre compte",
+      "Jump straight in": "Lancez-vous",
+      "Featured games": "Jeux à la une",
+      "Pick a world and start playing.": "Choisissez un univers et commencez à jouer.",
+      "More ways to play": "Plus de façons de jouer",
+      "Online Arcade": "Arcade en ligne",
+      "Explore the arcade": "Explorer l'arcade",
+      "Quick Systems": "Accès rapides",
+      "Games By Genre": "Jeux par catégorie",
+      "Use the big buttons below to jump into a genre page fast.": "Utilisez les boutons pour ouvrir rapidement une catégorie.",
+      "Game Finder + Daily Challenge": "Recherche de jeux et défi quotidien",
+      "Search the game library": "Rechercher dans les jeux",
+      "Search games (e.g. drift, zombie, minecraft)": "Rechercher des jeux (ex. drift, zombie, minecraft)",
+      "Daily Challenge": "Défi quotidien",
+      "Play Daily Challenge": "Jouer au défi quotidien",
+      "Latest Release Notes": "Dernières notes de mise à jour",
+      "New Game": "Nouvelle partie",
+      "New Run": "Nouvelle partie",
+      "Restart": "Recommencer",
+      "Level:": "Niveau :",
+      "Play": "Jouer",
       "Home": "Accueil",
       "Account": "Compte",
       "Shop": "Boutique",
@@ -299,28 +356,45 @@
     elements.forEach(function (el) {
       if (!el || !el.textContent) return;
       if (el.children && el.children.length > 0) return;
+      if (el.tagName === "OPTION" && !el.hasAttribute("value")) return;
       const current = String(el.textContent || "");
-      const base = el.getAttribute("data-rgw-base-text") || current;
-      if (!el.getAttribute("data-rgw-base-text")) {
-        el.setAttribute("data-rgw-base-text", base);
+      let base = el.getAttribute("data-rgw-base-text");
+      const last = el.getAttribute("data-rgw-last-text");
+      if (base === null || (last !== null && current !== last)) {
+        base = current;
       }
       const raw = String(base || "").trim();
       if (!raw) return;
       const next = lang === "en" ? base : translateExact(raw, lang);
-      if (String(next) !== current) el.textContent = next;
+      if (String(next) !== current) {
+        el.setAttribute("data-rgw-base-text", base);
+        el.setAttribute("data-rgw-last-text", next);
+        el.textContent = next;
+      } else if (last !== null && current !== last) {
+        el.removeAttribute("data-rgw-base-text");
+        el.removeAttribute("data-rgw-last-text");
+      }
     });
 
     const inputs = document.querySelectorAll("input[placeholder]");
     inputs.forEach(function (inp) {
       const current = String(inp.getAttribute("placeholder") || "");
-      const base = inp.getAttribute("data-rgw-base-ph") || current;
-      if (!inp.getAttribute("data-rgw-base-ph")) {
-        inp.setAttribute("data-rgw-base-ph", base);
+      let base = inp.getAttribute("data-rgw-base-ph");
+      const last = inp.getAttribute("data-rgw-last-ph");
+      if (base === null || (last !== null && current !== last)) {
+        base = current;
       }
       const raw = String(base || "").trim();
       if (!raw) return;
       const next = lang === "en" ? base : translateExact(raw, lang);
-      if (String(next) !== current) inp.setAttribute("placeholder", next);
+      if (String(next) !== current) {
+        inp.setAttribute("data-rgw-base-ph", base);
+        inp.setAttribute("data-rgw-last-ph", next);
+        inp.setAttribute("placeholder", next);
+      } else if (last !== null && current !== last) {
+        inp.removeAttribute("data-rgw-base-ph");
+        inp.removeAttribute("data-rgw-last-ph");
+      }
     });
   }
 
@@ -333,12 +407,13 @@
     const wrap = document.createElement("div");
     wrap.id = "rgwGlobalLang";
     wrap.className = "rgw-global-lang";
-    wrap.innerHTML = '<select id="rgwGlobalLangSel" aria-label="Language"></select>';
+    wrap.innerHTML = '<select id="rgwGlobalLangSel" aria-label="Language"></select><span id="rgwLangNotice" role="status"></span>';
 
     const style = document.createElement("style");
     style.textContent =
-      ".rgw-global-lang{position:fixed;right:10px;top:56px;z-index:10002}" +
+      ".rgw-global-lang{position:fixed;right:10px;top:56px;z-index:10002;display:flex;flex-direction:column;align-items:flex-end;gap:4px}" +
       ".rgw-global-lang select{border:1px solid rgba(174,234,255,.65);background:rgba(12,34,52,.95);color:#eef8ff;padding:6px 8px;border-radius:8px;font:700 12px Trebuchet MS,sans-serif}" +
+      ".rgw-global-lang span:not(:empty){max-width:210px;color:#fff;background:#102e48;border:1px solid #8fc9d9;border-radius:8px;padding:5px;font:11px Trebuchet MS,sans-serif}" +
       "@media (max-width: 860px){.rgw-global-lang{top:48px;right:8px}}";
     document.head.appendChild(style);
     document.body.appendChild(wrap);
@@ -351,9 +426,23 @@
       sel.appendChild(opt);
     });
     sel.value = getLang();
+    function updateLanguageNotice() {
+      const lang = getLang();
+      const notice = document.getElementById("rgwLangNotice");
+      sel.value = lang;
+      notice.textContent = lang === "en" ? "" : GLOBAL_TRANSLATIONS[lang]
+        ? "Translations are partial; some text remains in English."
+        : "This language is not translated yet; text remains in English.";
+    }
+    updateLanguageNotice();
+    window.addEventListener("rgw-lang-changed", updateLanguageNotice);
+    window.addEventListener("storage", function (ev) {
+      if (ev.key === LANG_KEY) updateLanguageNotice();
+    });
     sel.addEventListener("change", function () {
       localStorage.setItem(LANG_KEY, sel.value);
       applyGlobalLanguage();
+      updateLanguageNotice();
       try { window.dispatchEvent(new Event("rgw-lang-changed")); } catch {}
     });
   }
@@ -704,8 +793,8 @@
     return OWNER_USERS.has(String(username || "").trim().toLowerCase());
   }
 
-  function ownerPasswordValid(password) {
-    return String(password || "") === OWNER_PASSWORD;
+  function ownerPasswordValid() {
+    return false;
   }
   function applyRoleRankFloor(account) {
     if (!account) return;
@@ -1076,6 +1165,11 @@
     let username = getCurrentUsername();
     const accounts = loadAccounts();
 
+    if (isOwnerUser(username)) {
+      localStorage.removeItem(CURRENT_USER_KEY);
+      username = "Guest";
+    }
+
     if (username && accounts[username]) {
       ensureRole(accounts[username]);
       accounts[username].lastSeen = nowIso();
@@ -1088,7 +1182,7 @@
       username = askName("Enter your player name for account tracking:");
     }
 
-    if (isOwnerUser(username) && username !== "Bob123meep") {
+    if (isOwnerUser(username)) {
       username = "Guest";
     }
 
@@ -1194,16 +1288,8 @@
       lastAuthMessage = "Username required";
       return false;
     }
-    const current = getCurrentUsername();
-    const currentIsOwner = isOwnerUser(current);
-    if (currentIsOwner && username.toLowerCase() !== String(current).toLowerCase()) {
-      if (!ownerPasswordValid(ownerPassword)) {
-        lastAuthMessage = "Owner password required to switch away";
-        return false;
-      }
-    }
-    if (isOwnerUser(username) && !ownerPasswordValid(ownerPassword)) {
-      lastAuthMessage = "Invalid owner password";
+    if (isOwnerUser(username)) {
+      lastAuthMessage = "Owner sign-in is disabled until secure authentication is configured.";
       return false;
     }
     const accounts = loadAccounts();
@@ -1266,12 +1352,14 @@
         n += 1;
       }
       username = candidate;
+      if (isOwnerUser(username)) return { ok: false, message: "Owner sign-in is disabled until secure authentication is configured." };
 
       accounts[username] = createEmptyAccount(username);
       accounts[username].passHash = passwordHash(pass);
       accounts[username].loginEmail = normalizedEmail;
       accounts[username].googleLinked = isGmailEmail(normalizedEmail);
     } else {
+      if (isOwnerUser(username)) return { ok: false, message: "Owner sign-in is disabled until secure authentication is configured." };
       ensureProgression(accounts[username]);
       const stored = String(accounts[username].passHash || "");
       if (stored) {
@@ -1320,6 +1408,7 @@
     if (!username) {
       return { ok: false, message: "No Google-linked account yet. Use email sign in first." };
     }
+    if (isOwnerUser(username)) return { ok: false, message: "Owner sign-in is disabled until secure authentication is configured." };
 
     const remembered = readGoogleRememberMap();
     if (String(remembered[normalizedEmail] || "") !== username) {
@@ -3014,21 +3103,21 @@
             try { window.alert("Enter a valid email address."); } catch {}
             return;
           }
-          const useGoogleQuick = isGmailEmail(email) && !!window.confirm("Use Google quick sign-in (no password)? Click Cancel for email+password.");
+          const useGoogleQuick = isGmailEmail(email) && !!window.confirm("Use the local Gmail shortcut (not Google sign-in)? Click Cancel for the game profile password.");
           if (useGoogleQuick) {
             const quick = signInGoogleStyle(email);
             if (quick.ok) {
               location.reload();
             } else {
-              try { window.alert(quick.message || "Google sign-in failed"); } catch {}
+              try { window.alert(quick.message || "Local shortcut failed"); } catch {}
             }
             return;
           }
 
-          const pass = String(window.prompt("Enter account password:") || "");
+          const pass = String(window.prompt("Enter your game profile password, not your email password:") || "");
           if (!pass) return;
           const createIfMissing = !!window.confirm("Create this email account if it does not exist?");
-          const remember = isGmailEmail(email) ? !!window.confirm("Remember this Gmail on this device for quick Google sign-in?") : false;
+          const remember = isGmailEmail(email) ? !!window.confirm("Remember this Gmail label on this device for the local shortcut? This is not Google sign-in.") : false;
           const auth = signInWithEmail(email, pass, email.split("@")[0], createIfMissing, remember);
           if (auth.ok) {
             location.reload();
@@ -3311,7 +3400,7 @@
     });
     if (tickets.length > 300) tickets.length = 300;
     saveHelpTickets(tickets);
-    return { ok: true, message: "Help request sent" };
+    return { ok: true, message: "Saved in this browser only; not sent to staff." };
   }
 
   function getHelpTickets() {
@@ -3591,9 +3680,9 @@
     robot.id = "rgwAiRobot";
     robot.className = "rgw-ai-robot";
     robot.type = "button";
-    robot.title = "Open AI Helper";
-    robot.setAttribute("aria-label", "Open AI Helper");
-    robot.innerHTML = '<span class="face">🤖</span><span class="txt">AI Help</span>';
+    robot.title = "Open offline help guide";
+    robot.setAttribute("aria-label", "Open offline help guide");
+    robot.innerHTML = '<span class="face">🤖</span><span class="txt">Help</span>';
 
     const style = document.createElement("style");
     style.textContent =
@@ -3681,11 +3770,11 @@
       '<button id="rgwReportBtn" type="button" aria-label="Open report panel">Report</button>' +
       '<div id="rgwReportPanel" class="rgw-report-panel" hidden>' +
       '<h4>Report System</h4>' +
-      '<p>Report bugs, abuse, or broken game pages for staff review.</p>' +
+      '<p>Reports are saved only in this browser and are not sent to staff. Do not include private information.</p>' +
       '<div class="rgw-report-row"><label for="rgwReportType">Type</label><select id="rgwReportType"><option value="bug">Bug</option><option value="abuse">Abuse</option><option value="game">Game Issue</option><option value="other">Other</option></select></div>' +
       '<textarea id="rgwReportText" maxlength="280" placeholder="Describe the issue"></textarea>' +
-      '<div class="rgw-report-actions"><button id="rgwReportSend" type="button">Send Report</button><a href="help-center.html">Open Help Center</a></div>' +
-      '<p id="rgwReportStatus"></p>' +
+      '<div class="rgw-report-actions"><button id="rgwReportSend" type="button">Save local report</button><a href="help-center.html">Open Help Center</a></div>' +
+      '<p id="rgwReportStatus" role="status"></p>' +
       '</div>';
 
     const style = document.createElement("style");
@@ -3740,11 +3829,10 @@
       }
       const payload = "[Report:" + type + "] " + msg;
       const result = requestHelp(payload);
-      status.textContent = String(result && result.message || "Report sent");
+      status.textContent = String(result && result.message || "Could not save report.");
       if (result && result.ok && textBox) {
         textBox.value = "";
       }
-      updateReportStatusHint();
     });
   }
 
@@ -3842,7 +3930,7 @@
       '<div class="rgw-settings-row"><label for="rgwScaleRange">Font Scale</label><input id="rgwScaleRange" type="range" min="0.9" max="1.2" step="0.02" /><span id="rgwScaleTag">100%</span></div>' +
       '<hr />' +
       '<div class="rgw-settings-row"><label for="rgwMusicEnabled">Music</label><select id="rgwMusicEnabled"><option value="1">On</option><option value="0">Off</option></select></div>' +
-      '<div class="rgw-settings-row"><label for="rgwMusicTheme">Music Theme</label><select id="rgwMusicTheme"><option value="auto">Auto</option><option value="miniblox">Miniblox</option><option value="rain">Rain</option><option value="lounge">Lounge</option><option value="minecraft">Minecraft</option><option value="forest">Forest</option><option value="ocean">Ocean</option><option value="desert">Desert</option><option value="home">Home</option><option value="shooting">Shooting</option><option value="racing">Racing</option><option value="puzzle">Puzzle</option><option value="arcade">Arcade</option><option value="realistic">Realistic</option><option value="party">Party</option><option value="rhythm">Rhythm</option><option value="stealth">Stealth</option><option value="tycoon">Tycoon</option><option value="chill">Chill</option></select></div>' +
+      '<div class="rgw-settings-row"><label for="rgwMusicTheme">Music Theme</label><select id="rgwMusicTheme"><option value="auto">Auto</option><option value="phonk">Phonk Beat</option><option value="miniblox">Miniblox</option><option value="rain">Rain</option><option value="lounge">Lounge</option><option value="minecraft">Minecraft</option><option value="forest">Forest</option><option value="ocean">Ocean</option><option value="desert">Desert</option><option value="home">Home</option><option value="shooting">Shooting</option><option value="racing">Racing</option><option value="puzzle">Puzzle</option><option value="arcade">Arcade</option><option value="realistic">Realistic</option><option value="party">Party</option><option value="rhythm">Rhythm</option><option value="stealth">Stealth</option><option value="tycoon">Tycoon</option><option value="chill">Chill</option></select></div>' +
       '<div class="rgw-settings-row"><label for="rgwMusicVol">Music Volume</label><input id="rgwMusicVol" type="range" min="0" max="0.08" step="0.002" /><span id="rgwMusicVolTag">0%</span></div>' +
       '<p id="rgwSettingsStatus">Settings saved automatically.</p>' +
       '</div>';

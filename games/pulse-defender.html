@@ -47,8 +47,10 @@
     let wave = 1;
     let tick = 0;
     let over = false;
+    let animationFrame = null;
 
     function reset() {
+      if (animationFrame !== null) cancelAnimationFrame(animationFrame);
       shots.length = 0;
       bots.length = 0;
       player.x = c.width / 2 - 20;
@@ -72,20 +74,38 @@
 
     function draw() {
       x.clearRect(0, 0, c.width, c.height);
-      x.fillStyle = '#12315e';
+      x.fillStyle = 'rgba(147, 213, 244, .45)';
       for (let i = 0; i < 40; i += 1) {
         x.fillRect((i * 119 + tick * 0.8) % c.width, (i * 73) % c.height, 2, 2);
       }
 
+      x.fillStyle = 'rgba(103, 226, 230, .2)';
+      x.fillRect(player.x + 12, player.y + player.h, 16, 8);
       x.fillStyle = '#78dfff';
-      x.fillRect(player.x, player.y, player.w, player.h);
+      x.beginPath();
+      x.moveTo(player.x + player.w / 2, player.y);
+      x.lineTo(player.x + player.w, player.y + player.h);
+      x.lineTo(player.x, player.y + player.h);
+      x.closePath();
+      x.fill();
+      x.fillStyle = '#effffd';
+      x.fillRect(player.x + 16, player.y + 10, 8, 5);
 
       x.fillStyle = '#ffd278';
       shots.forEach(s => x.fillRect(s.x, s.y, s.w, s.h));
 
       bots.forEach(b => {
         x.fillStyle = '#ff7892';
-        x.fillRect(b.x, b.y, b.w, b.h);
+        x.beginPath();
+        x.moveTo(b.x, b.y + 4);
+        x.lineTo(b.x + b.w, b.y + 4);
+        x.lineTo(b.x + b.w - 6, b.y + b.h);
+        x.lineTo(b.x + 6, b.y + b.h);
+        x.closePath();
+        x.fill();
+        x.fillStyle = '#ffe4d7';
+        x.fillRect(b.x + 6, b.y + 8, 4, 3);
+        x.fillRect(b.x + b.w - 10, b.y + 8, 4, 3);
       });
 
       if (over) {
@@ -106,6 +126,7 @@
     }
 
     function loop() {
+      animationFrame = null;
       if (over) {
         draw();
         return;
@@ -153,7 +174,7 @@
 
       updateHud();
       draw();
-      requestAnimationFrame(loop);
+      animationFrame = requestAnimationFrame(loop);
     }
 
     document.addEventListener('keydown', e => {

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620">
+  <defs>
+    <linearGradient id="sky" x2="1" y2="1"><stop stop-color="#161b3d"/><stop offset=".55" stop-color="#34345c"/><stop offset="1" stop-color="#80526a"/></linearGradient>
+    <linearGradient id="planet" x2="1" y2="1"><stop stop-color="#dbfff0"/><stop offset="1" stop-color="#72aee1"/></linearGradient>
+    <linearGradient id="rock" x2="0" y2="1"><stop stop-color="#55758b"/><stop offset="1" stop-color="#202d4c"/></linearGradient>
+  </defs>
+  <rect width="1200" height="620" fill="url(#sky)"/>
+  <g fill="#eafffb" opacity=".8"><circle cx="516" cy="88" r="2"/><circle cx="687" cy="65" r="3"/><circle cx="986" cy="78" r="2"/><circle cx="1127" cy="249" r="3"/><circle cx="589" cy="302" r="2"/></g>
+  <circle cx="947" cy="175" r="85" fill="url(#planet)"/>
+  <ellipse cx="947" cy="175" rx="135" ry="25" transform="rotate(-20 947 175)" fill="none" stroke="#c7fff2" stroke-width="3" opacity=".55"/>
+  <path d="M0 506 170 412l143 62 142-88 151 81 154-98 144 87 124-70 172 92v142H0z" fill="#222b4c"/>
+  <path d="M0 550 171 486l148 48 137-68 166 62 151-72 137 67 150-63 140 57v103H0z" fill="url(#rock)"/>
+  <g transform="translate(672 229)">
+    <path d="M37 195 163 137l173 25-122 64z" fill="#a5e5d4"/>
+    <path d="M37 195 214 226v68L86 268z" fill="#416578"/>
+    <path d="M214 226 336 162v72l-122 60z" fill="#315164"/>
+    <rect x="95" y="52" width="147" height="119" rx="26" fill="#223955" stroke="#c1fbec" stroke-width="5"/>
+    <path d="M119 75h98v63h-98z" fill="#8ad6d8"/>
+    <path d="M132 118 155 94l19 15 18-21 17 30z" fill="#f1ffe7"/>
+    <circle cx="142" cy="85" r="5" fill="#ffd7a8"/>
+    <path d="M110 175h118l18 30H90z" fill="#6ba6ad"/>
+    <circle cx="143" cy="188" r="5" fill="#ffe5ae"/><circle cx="196" cy="188" r="5" fill="#f7a9bd"/>
+  </g>
+  <path d="m604 210 7 16 17 2-12 12 3 17-15-8-15 8 3-17-12-12 17-2z" fill="#ffdfaa"/>
+</svg>

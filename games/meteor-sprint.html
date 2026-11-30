@@ -41,8 +41,36 @@
     let speed = 4;
     let alive = true;
     let frame = 0;
+    let animationFrame = null;
+
+    const background = document.createElement('canvas');
+    background.width = c.width;
+    background.height = c.height;
+    const bg = background.getContext('2d');
+    const sky = bg.createLinearGradient(0, 0, 0, c.height);
+    sky.addColorStop(0, '#172e52');
+    sky.addColorStop(1, '#080f21');
+    bg.fillStyle = sky;
+    bg.fillRect(0, 0, c.width, c.height);
+    bg.fillStyle = 'rgba(190, 235, 255, .6)';
+    for (let i = 0; i < 80; i++) {
+      const sx = (i * 197 + 41) % c.width;
+      const sy = (i * 113 + 17) % c.height;
+      bg.fillRect(sx, sy, i % 7 === 0 ? 2 : 1, i % 7 === 0 ? 2 : 1);
+    }
+    lanes.forEach(px => {
+      bg.fillStyle = 'rgba(88, 161, 206, .06)';
+      bg.fillRect(px - 55, 0, 110, c.height);
+      bg.strokeStyle = 'rgba(129, 218, 255, .18)';
+      bg.lineWidth = 2;
+      bg.beginPath();
+      bg.moveTo(px, 0);
+      bg.lineTo(px, c.height);
+      bg.stroke();
+    });
 
     function reset() {
+      if (animationFrame !== null) cancelAnimationFrame(animationFrame);
       meteors.length = 0;
       player.lane = 1;
       score = 0;
@@ -64,27 +92,38 @@
     }
 
     function draw() {
-      x.fillStyle = '#0b1427';
-      x.fillRect(0, 0, c.width, c.height);
-
-      x.strokeStyle = 'rgba(129, 218, 255, 0.2)';
-      x.lineWidth = 2;
-      lanes.forEach(px => {
-        x.beginPath();
-        x.moveTo(px, 0);
-        x.lineTo(px, c.height);
-        x.stroke();
-      });
+      x.drawImage(background, 0, 0);
 
       const px = lanes[player.lane];
-      x.fillStyle = '#86f0ff';
-      x.fillRect(px - player.w / 2, player.y, player.w, player.h);
+      x.fillStyle = 'rgba(102, 235, 239, .22)';
+      x.fillRect(px - 10, player.y + player.h, 20, 12);
+      x.fillStyle = '#85dfe8';
+      x.beginPath();
+      x.moveTo(px, player.y);
+      x.lineTo(px + player.w / 2, player.y + player.h);
+      x.lineTo(px - player.w / 2, player.y + player.h);
+      x.closePath();
+      x.fill();
+      x.fillStyle = '#e2fff9';
+      x.beginPath();
+      x.ellipse(px, player.y + 21, 6, 9, 0, 0, Math.PI * 2);
+      x.fill();
 
       meteors.forEach(m => {
         const mx = lanes[m.lane];
-        x.fillStyle = '#ff9f7e';
+        x.fillStyle = 'rgba(255, 147, 112, .2)';
+        x.beginPath();
+        x.moveTo(mx - m.size / 3, m.y);
+        x.lineTo(mx, m.y - m.size * 1.4);
+        x.lineTo(mx + m.size / 3, m.y);
+        x.fill();
+        x.fillStyle = '#d97b71';
         x.beginPath();
         x.arc(mx, m.y, m.size / 2, 0, Math.PI * 2);
+        x.fill();
+        x.fillStyle = '#ffc2a0';
+        x.beginPath();
+        x.arc(mx - m.size * .14, m.y - m.size * .12, m.size * .12, 0, Math.PI * 2);
         x.fill();
       });
 
@@ -98,6 +137,7 @@
     }
 
     function loop() {
+      animationFrame = null;
       if (!alive) {
         draw();
         return;
@@ -123,7 +163,7 @@
       scoreEl.textContent = `Score: ${score}`;
       speedEl.textContent = `Speed: ${(speed / 4).toFixed(1)}x`;
       draw();
-      requestAnimationFrame(loop);
+      animationFrame = requestAnimationFrame(loop);
     }
 
     document.addEventListener('keydown', e => {

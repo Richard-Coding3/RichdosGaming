@@ -1,0 +1,176 @@
+.world-page {
+  background: radial-gradient(ellipse at 82% 0%, #353564 0, transparent 40%), linear-gradient(160deg, #121b37, #10192f 58%, #192840);
+}
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 11000;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #a7f3df;
+  color: #102b38;
+  font-weight: bold;
+  transform: translateY(-160%);
+  transition: none;
+}
+.skip-link:focus { transform: translateY(0); }
+.world-page a:focus-visible, .world-page button:focus-visible,
+.world-page input:focus-visible, .world-page select:focus-visible {
+  outline: 3px solid #a7f3df;
+  outline-offset: 3px;
+}
+.world-page .hub { width: min(1200px, 94vw); }
+.world-page .world-hero {
+  position: relative;
+  overflow: hidden;
+  min-height: 390px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: clamp(24px, 5vw, 64px);
+  border: 1px solid rgba(187, 219, 255, .3);
+  border-radius: 26px;
+  background: linear-gradient(90deg, #121a37 0%, rgba(18,26,55,.93) 32%, rgba(18,26,55,.4) 70%, rgba(18,26,55,.08)), url("assets/galaxy-gateway.svg") right center / cover no-repeat, #182443;
+}
+.world-page .world-hero h1 {
+  max-width: 13ch;
+  margin: 18px 0;
+  font-size: clamp(2.7rem, 6vw, 5.2rem);
+  line-height: 1;
+}
+.world-page .world-hero .tag { max-width: 42ch; font-size: 1.05rem; line-height: 1.55; }
+.world-page .world-hero .brand {
+  padding: 7px 12px;
+  border: 1px solid rgba(161, 231, 236, .5);
+  border-radius: 99px;
+  background: rgba(15, 30, 55, .7);
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .13em;
+}
+.world-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; position: relative; z-index: 1; }
+.world-actions a {
+  display: inline-block;
+  padding: 12px 17px;
+  border: 1px solid rgba(186, 239, 237, .45);
+  border-radius: 12px;
+  background: rgba(28, 57, 82, .9);
+  color: #efffff;
+  font-weight: 800;
+  text-decoration: none;
+}
+.world-actions a:first-child { color: #102b38; background: #a7f3df; }
+.world-page .about {
+  border: 1px solid rgba(177, 205, 244, .24);
+  border-radius: 20px;
+  background: linear-gradient(145deg, rgba(28, 42, 75, .97), rgba(20, 33, 59, .98));
+  box-shadow: inset 0 1px rgba(255,255,255,.07), 0 14px 28px rgba(0,0,0,.2);
+}
+.world-page .world-panel { padding: clamp(18px, 2.5vw, 28px); }
+.world-page h2 { color: #f1f8ff; }
+.world-kicker { color: #a8f4dc; font-size: .7rem; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }
+.world-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.world-grid .about { margin: 0 0 16px; }
+.world-page li { margin: .55em 0; line-height: 1.5; }
+.home-world .featured-game { border-radius: 18px; min-height: 260px; box-shadow: 0 12px 25px rgba(0,0,0,.28); }
+.home-world .featured-heading {
+  padding: clamp(20px, 3vw, 32px);
+  border: 1px solid rgba(188, 236, 237, .25);
+  border-radius: 16px;
+  background: linear-gradient(90deg, rgba(17, 33, 55, .97) 0%, rgba(17, 33, 55, .83) 45%, rgba(17, 33, 55, .15) 100%), url("assets/discovery-banner.svg") center / cover no-repeat, #1b3152;
+}
+.home-world .featured-heading h2 { font-size: clamp(1.5rem, 3vw, 2rem); margin: 8px 0; }
+.home-world .featured-heading p { max-width: 34ch; margin: 0; color: #d7ecf6; }
+.home-world .featured-game { position: relative; overflow: hidden; }
+.home-world .featured-game:nth-child(4) {
+  background: linear-gradient(0deg, #10243a 4%, rgba(12, 38, 57, .84) 38%, transparent 85%), url("assets/ocean-rescue-art.svg") center / cover no-repeat, #173950;
+}
+.home-world .featured-game::after {
+  content: "PLAY";
+  align-self: flex-start;
+  margin-top: 12px;
+  padding: 6px 10px;
+  border: 1px solid rgba(192, 255, 239, .45);
+  border-radius: 999px;
+  color: #d7fff4;
+  background: rgba(15, 44, 58, .85);
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+.home-world .featured-game:focus-visible { outline: 3px solid #a7f3df; outline-offset: 3px; }
+.home-world .genre-launch a {
+  min-height: 125px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 16px;
+  border-radius: 16px;
+  color: #fff;
+  background: linear-gradient(0deg, rgba(10,20,39,.96), rgba(10,20,39,.25)), url("assets/galaxy-gateway.svg") center / cover no-repeat, #172440;
+  text-shadow: 0 2px 6px #10192f;
+}
+.home-world .genre-launch a:nth-child(2) { background: linear-gradient(0deg, rgba(10,20,39,.96), rgba(10,20,39,.25)), url("assets/asteroid-art.svg") center / cover no-repeat, #172440; }
+.home-world .genre-launch a:nth-child(3) { background: linear-gradient(0deg, rgba(10,20,39,.96), rgba(10,20,39,.25)), url("assets/racing-art.svg") center / cover no-repeat, #172440; }
+.home-world .genre-launch a:nth-child(4) { background: linear-gradient(0deg, rgba(10,20,39,.96), rgba(10,20,39,.25)), url("assets/puzzle-world.svg") center / cover no-repeat, #172440; }
+.home-world .genre-launch a:nth-child(5) { background: linear-gradient(0deg, rgba(10,20,39,.96), rgba(10,20,39,.25)), url("assets/arcade-portal.svg") center / cover no-repeat, #172440; }
+.home-world .genre-launch a:nth-child(6) { background: linear-gradient(0deg, rgba(10,20,39,.96), rgba(10,20,39,.25)), url("assets/ocean-rescue-art.svg") center / cover no-repeat, #172440; }
+.home-world .genre-launch a:nth-child(7) { background: linear-gradient(0deg, rgba(10,20,39,.96), rgba(10,20,39,.25)), url("assets/party-world-art.svg") center / cover no-repeat, #172440; }
+.home-world .genre-launch a:nth-child(8) { background: linear-gradient(0deg, rgba(10,20,39,.96), rgba(10,20,39,.25)), url("assets/block-art.svg") center / cover no-repeat, #172440; }
+.home-world .genre-launch a:focus-visible { outline: 3px solid #a7f3df; outline-offset: 3px; }
+.home-world .feature-tile { border-radius: 16px; }
+.miniblox-world .world-hero { min-height: 300px; }
+.miniblox-world .miniblox-frame { display: block; width: 100%; height: min(75vh, 760px); min-height: 400px; border: 1px solid #77bacb; border-radius: 14px; background: #111f31; }
+.arcade-world .arcade-hero { background: linear-gradient(90deg, #121a37 0%, rgba(18,26,55,.93) 32%, rgba(18,26,55,.4) 70%, rgba(18,26,55,.08)), url("assets/arcade-portal.svg") right center / cover no-repeat, #182443; }
+.action-world .action-hero { background: linear-gradient(90deg, #121a37 0%, rgba(18,26,55,.93) 32%, rgba(18,26,55,.4) 70%, rgba(18,26,55,.08)), url("assets/action-arcade.svg") right center / cover no-repeat, #182443; }
+.arcade-discovery {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, .8fr);
+  gap: 20px;
+  align-items: center;
+  margin-bottom: 28px;
+  padding: clamp(18px, 3vw, 28px);
+  border: 1px solid rgba(167, 229, 228, .3);
+  border-radius: 18px;
+  background: linear-gradient(135deg, #243e5d, #333354);
+}
+.arcade-discovery h2 { margin: 8px 0; }
+.arcade-discovery p { color: #d7ecf6; }
+.arcade-discovery img { display: block; width: 100%; border-radius: 14px; }
+.arcade-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.arcade-controls select, .arcade-controls button { border: 1px solid #9de8e0; border-radius: 10px; padding: 10px 14px; font: inherit; }
+.arcade-controls select { color: #f0fffa; background: #203d55; }
+.arcade-controls button { color: #102b38; background: #a7f3df; font-weight: bold; cursor: pointer; }
+.arcade-frame-wrap { overflow-x: auto; }
+.arcade-frame-wrap iframe { display: block; width: 100%; min-width: 320px; height: 550px; border: 0; overflow: hidden; background: #111b30; }
+.home-world .online-arcade-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(160px, .7fr);
+  gap: 20px;
+  align-items: center;
+  padding: clamp(20px, 3vw, 32px);
+  border: 1px solid rgba(167, 229, 228, .3);
+  border-radius: 18px;
+  background: linear-gradient(125deg, #1d3654, #292d50);
+}
+.home-world .online-arcade-card h2 { margin: 8px 0; }
+.home-world .online-arcade-card p { color: #d7ecf6; }
+.home-world .online-arcade-card a { display: inline-block; padding: 10px 14px; border-radius: 10px; background: #a7f3df; color: #102b38; font-weight: bold; text-decoration: none; }
+.home-world .online-arcade-card img { width: 100%; border-radius: 14px; }
+@media (max-width: 600px) {
+  .world-page .hub { margin-top: 64px; margin-bottom: 20px; }
+  .arcade-world .hub { margin-top: 20px; margin-bottom: 20px; }
+  .world-page .world-hero { min-height: 360px; background: linear-gradient(90deg, rgba(18,26,55,.96), rgba(18,26,55,.72)), url("assets/galaxy-gateway.svg") center / cover no-repeat, #182443; }
+  .world-page .world-actions a { flex: 1 1 140px; text-align: center; }
+  .home-world .featured-game { min-height: 200px; }
+  .miniblox-world .miniblox-frame { height: 65vh; min-height: 320px; }
+  .world-page .arcade-hero { background: linear-gradient(90deg, rgba(18,26,55,.96), rgba(18,26,55,.7)), url("assets/arcade-portal.svg") center / cover no-repeat, #182443; }
+  .world-page .action-hero { background: linear-gradient(90deg, rgba(18,26,55,.96), rgba(18,26,55,.7)), url("assets/action-arcade.svg") center / cover no-repeat, #182443; }
+  .arcade-discovery { grid-template-columns: 1fr; }
+  .arcade-discovery img { max-height: 160px; object-fit: cover; }
+  .home-world .online-arcade-card { grid-template-columns: 1fr; }
+  .home-world .online-arcade-card img { max-height: 150px; object-fit: cover; }
+}

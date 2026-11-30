@@ -86,10 +86,35 @@
       }
 
       x.clearRect(0, 0, c.width, c.height);
+      x.strokeStyle = 'rgba(125, 225, 248, .08)';
+      x.beginPath();
+      for (let i = 0; i <= c.width; i += 40) {
+        x.moveTo(i, 0); x.lineTo(i, c.height);
+      }
+      for (let i = 0; i <= c.height; i += 40) {
+        x.moveTo(0, i); x.lineTo(c.width, i);
+      }
+      x.stroke();
+      x.fillStyle = 'rgba(85, 235, 206, .15)';
+      x.fillRect(p.x - 6, p.y + p.h, p.w + 12, 4);
       x.fillStyle = '#67d4a5';
-      x.fillRect(p.x, p.y, p.w, p.h);
-      x.fillStyle = '#ff8f8f';
-      for (const d of drops) x.fillRect(d.x, d.y, d.w, d.h);
+      x.beginPath();
+      x.moveTo(p.x, p.y + p.h);
+      x.lineTo(p.x + 8, p.y + 4);
+      x.lineTo(p.x + p.w - 8, p.y + 4);
+      x.lineTo(p.x + p.w, p.y + p.h);
+      x.closePath();
+      x.fill();
+      x.fillStyle = '#d5fff3';
+      x.fillRect(p.x + 13, p.y + 7, p.w - 26, 4);
+      for (const d of drops) {
+        x.fillStyle = 'rgba(255, 143, 143, .18)';
+        x.fillRect(d.x + 4, d.y - 12, d.w - 8, 12);
+        x.fillStyle = '#ff8f8f';
+        x.fillRect(d.x, d.y, d.w, d.h);
+        x.fillStyle = '#ffcbc1';
+        x.fillRect(d.x + 3, d.y + 3, d.w - 6, 3);
+      }
       hud.textContent = over
         ? `Game Over (${levelSelect.value}). Score: ${score}. Press R or New Game.`
         : `Level: ${levelSelect.value} | Score: ${score}`;
@@ -104,7 +129,6 @@
   <script src="../music-system.js"></script>
 </body>
 </html>
-
 
 
 

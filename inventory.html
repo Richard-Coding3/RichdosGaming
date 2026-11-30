@@ -6,20 +6,6 @@
   <link rel="stylesheet" href="graphics.css" />
   <title>Inventory - Richdos Gaming</title>
   <link rel="stylesheet" href="style.css" />
-  <style>
-    .crate-overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(4,10,18,.75);z-index:99999}
-    .crate-overlay.show{display:flex}
-    .crate-box{width:min(420px,90vw);border-radius:14px;border:1px solid rgba(255,235,168,.55);background:linear-gradient(155deg,rgba(35,20,4,.97),rgba(12,8,3,.97));padding:18px;text-align:center;box-shadow:0 20px 40px rgba(0,0,0,.45)}
-    .crate-icon{font-size:56px;display:block;animation:crateShake .7s ease-in-out 0s 2}
-    .crate-opened .crate-icon{animation:cratePop .45s ease-out forwards}
-    .crate-box.tier-high{border-color:rgba(124,210,255,.85);box-shadow:0 0 30px rgba(124,210,255,.22),0 20px 40px rgba(0,0,0,.45)}
-    .crate-box.tier-secret{border-color:rgba(255,189,74,.95);box-shadow:0 0 48px rgba(255,189,74,.36),0 20px 60px rgba(0,0,0,.55)}
-    .crate-title{font-weight:900;margin:8px 0;color:#ffe7a8}
-    .crate-reward{color:#d7fff2;margin-top:8px}
-    .crate-sub{color:#a9cde6;font-size:13px;min-height:20px}
-    @keyframes crateShake{0%,100%{transform:rotate(0)}20%{transform:rotate(-7deg)}40%{transform:rotate(7deg)}60%{transform:rotate(-5deg)}80%{transform:rotate(5deg)}}
-    @keyframes cratePop{0%{transform:scale(.8)}100%{transform:scale(1.08)}}
-  </style>
 </head>
 <body>
   <main class="hub">
@@ -70,60 +56,18 @@
     </section>
   </main>
 
-  <div id="crateOverlay" class="crate-overlay" aria-hidden="true">
-    <div id="crateBox" class="crate-box">
-      <span class="crate-icon">📦</span>
-      <p class="crate-title" id="crateTitle">Opening crate...</p>
-      <p class="crate-sub" id="crateSub"></p>
-      <p class="crate-reward" id="crateReward"></p>
-    </div>
-  </div>
-
   <script src="player-system.js"></script>
+  <script src="crate-reveal.js"></script>
   <script>
     function fmt(v) { return Number(v || 0).toLocaleString(); }
-
-    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
-
-    async function playCrateAnimation(title, rewardText, cinematicTier, rewardRarity) {
-      const overlay = document.getElementById('crateOverlay');
-      const box = document.getElementById('crateBox');
-      const titleEl = document.getElementById('crateTitle');
-      const subEl = document.getElementById('crateSub');
-      const rewardEl = document.getElementById('crateReward');
-      titleEl.textContent = title || 'Opening crate...';
-      subEl.textContent = '';
-      rewardEl.textContent = '';
-      box.classList.remove('crate-opened', 'tier-high', 'tier-secret');
-      if (cinematicTier === 'high') box.classList.add('tier-high');
-      if (cinematicTier === 'secret') box.classList.add('tier-secret');
-      overlay.classList.add('show');
-
-      if (cinematicTier === 'secret') {
-        for (const line of ['Ancient seals are breaking...', 'A hidden chamber is opening...', 'The secret energy is peaking...', 'Divine light is forming...']) {
-          subEl.textContent = line;
-          await sleep(1200);
-        }
-      } else if (cinematicTier === 'high') {
-        for (const line of ['High-tier aura detected...', 'Stabilizing reward core...']) {
-          subEl.textContent = line;
-          await sleep(900);
-        }
-      } else {
-        subEl.textContent = 'Rolling reward...';
-        await sleep(800);
-      }
-
-      box.classList.add('crate-opened');
-      subEl.textContent = `Rarity: ${String(rewardRarity || '').toUpperCase()}`;
-      rewardEl.textContent = rewardText || 'Reward received';
-      await sleep(cinematicTier === 'secret' ? 2600 : (cinematicTier === 'high' ? 1700 : 1200));
-      overlay.classList.remove('show');
-    }
 
     async function renderInventory() {
       await RGW.syncCurrentAccountFromLan();
       const user = RGW.getAccount();
+      if (!user) {
+        document.getElementById('invSummary').textContent = 'Sign in to view your inventory.';
+        return;
+      }
       const inv = RGW.getInventory(user.username);
       const tags = RGW.getTagShop();
       const pics = RGW.getProfilePicShop();
@@ -140,10 +84,11 @@
         }).join('');
         crateGrid.querySelectorAll('button[data-open-crate]').forEach(btn => {
           btn.addEventListener('click', async () => {
+            btn.disabled = true;
             const uid = btn.getAttribute('data-open-crate');
             const result = RGW.openInventoryCrate(uid);
             if (result.ok) {
-              await playCrateAnimation('Inventory Crate', result.reward || result.message, result.cinematicTier, result.rewardKind === 'divine' ? 'divine' : result.rewardRarity);
+              await showCrateReveal(result);
             }
             document.getElementById('invStatus').textContent = result.message || '';
             await renderInventory();
@@ -216,7 +161,7 @@
       }
     }
 
-    renderInventory();
+    document.addEventListener('DOMContentLoaded', renderInventory);
   </script>
   <script src="music-system.js"></script>
 </body>

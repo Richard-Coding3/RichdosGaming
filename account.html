@@ -34,7 +34,31 @@
     </header>
 
     <section class="about">
+      <h2>Online account (Netlify Identity)</h2>
+      <p>Online sign-in is separate from the local game profile below. It does not yet grant owner or admin controls.</p>
+      <p id="onlineAuthUser">Checking online account...</p>
+      <div class="glass-strip">
+        <input id="onlineEmail" class="input" type="email" placeholder="Online account email" autocomplete="email" />
+        <input id="onlinePassword" class="input" type="password" placeholder="Online account password" autocomplete="current-password" />
+        <button id="onlineSignIn" class="btn" type="button" data-online-auth>Sign in</button>
+        <button id="onlineSignUp" class="btn" type="button" data-online-auth>Create online account</button>
+        <button id="onlineRecover" class="btn" type="button" data-online-auth>Send recovery email</button>
+        <button id="onlineSignOut" class="btn" type="button" data-online-auth>Sign out</button>
+      </div>
+      <div id="onlineSetPassword" hidden>
+        <div class="glass-strip">
+          <label for="onlineNewPassword">New online account password</label>
+          <input id="onlineNewPassword" class="input" type="password" autocomplete="new-password" />
+          <button id="onlineSavePassword" class="btn" type="button" data-online-auth>Save password</button>
+        </div>
+      </div>
+      <p id="onlineAuthStatus" class="status-line" role="status"></p>
+    </section>
+
+    <section class="about">
       <h2>Account Controls</h2>
+      <p class="status-line">Owner sign-in and password-protected owner actions are disabled until secure server-side authentication is configured. Other local profiles remain available.</p>
+      <p class="status-line">These are local game profiles, not secure online accounts. Email addresses are not verified and recovery emails are not available. Do not enter your email or Google password here. Use a unique game-only password.</p>
       <div class="glass-strip">
         <span class="pill">Profile Manager</span>
         <input id="nameInput" class="input" type="text" placeholder="Player name" maxlength="24" />
@@ -43,15 +67,15 @@
         <button id="logoutBtn" class="btn" type="button">Sign Out</button>
       </div>
       <div class="glass-strip">
-        <span class="pill">Email Sign In</span>
+        <span class="pill">Local email label</span>
         <input id="emailInput" class="input" type="email" placeholder="Email address" maxlength="120" />
-        <input id="emailPassInput" class="input" type="password" placeholder="Email password" maxlength="80" />
+        <input id="emailPassInput" class="input" type="password" placeholder="Game profile password (not email password)" maxlength="80" />
         <label class="pill" for="rememberGoogle" style="display:inline-flex;gap:6px;align-items:center">
-          <input id="rememberGoogle" type="checkbox" /> Remember Google on this device
+          <input id="rememberGoogle" type="checkbox" /> Remember Gmail label on this device
         </label>
         <button id="emailCreateBtn" class="btn" type="button">Create with Email</button>
         <button id="emailSignInBtn" class="btn" type="button">Sign In with Email</button>
-        <button id="googleSignInBtn" class="btn" type="button">Google Sign In</button>
+        <button id="googleSignInBtn" class="btn" type="button">Local Gmail shortcut</button>
       </div>
       <div class="glass-strip">
         <span class="pill">Link Current Account</span>
@@ -75,6 +99,7 @@
         <div id="profileHeroAvatar" class="profile-hero-avatar">🙂</div>
         <div class="profile-hero-meta">
           <h3 id="profileHeroName">Player</h3>
+          <span id="profileHeroRole" class="profile-role">Player</span>
           <p id="profileHeroMeta">Role and titles will show here.</p>
         </div>
       </div>
@@ -734,7 +759,8 @@
       document.getElementById('gameKeys').textContent = `${fmt(keys)} keys`;
       document.getElementById('profileHeroAvatar').textContent = RGW.getProfilePicIcon(user ? user.profilePic : '');
       document.getElementById('profileHeroName').textContent = username || 'Player';
-      document.getElementById('profileHeroMeta').textContent = `${RGW.getRoleLabel(user ? user.role : 'player')} | ${RGW.getPlayerTitles(username).join(' | ')}`;
+      document.getElementById('profileHeroRole').textContent = RGW.getRoleLabel(user ? user.role : 'player');
+      document.getElementById('profileHeroMeta').textContent = RGW.getPlayerTitles(username).join(' | ');
 
       const toNext = 100;
       const inLevel = points % 100;
@@ -1140,8 +1166,7 @@
     renderRooms();
     renderModeration();
   </script>
+  <script src="identity-bundle.js"></script>
   <script src="music-system.js"></script>
 </body>
 </html>
-
-

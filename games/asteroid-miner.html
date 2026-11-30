@@ -47,6 +47,11 @@
     const ship = { x: 340, y: 370, w: 40, h: 24, cd: 0 };
     const lasers = [];
     const asteroids = [];
+    const stars = Array.from({ length: 60 }, (_, i) => ({
+      x: (i * 127 + 41) % c.width,
+      y: (i * 83 + 17) % c.height,
+      size: i % 7 === 0 ? 2 : 1
+    }));
 
     let score = 0;
     let hp = 5;
@@ -117,8 +122,24 @@
     function draw() {
       g.clearRect(0, 0, c.width, c.height);
 
+      g.fillStyle = 'rgba(220, 250, 255, 0.6)';
+      for (const star of stars) g.fillRect(star.x, star.y, star.size, star.size);
+
+      g.fillStyle = '#ffb971';
+      g.beginPath();
+      g.moveTo(ship.x + 12, ship.y + ship.h - 2);
+      g.lineTo(ship.x + ship.w / 2, ship.y + ship.h + 9);
+      g.lineTo(ship.x + ship.w - 12, ship.y + ship.h - 2);
+      g.fill();
       g.fillStyle = '#6fd9ff';
-      g.fillRect(ship.x, ship.y, ship.w, ship.h);
+      g.beginPath();
+      g.moveTo(ship.x + ship.w / 2, ship.y);
+      g.lineTo(ship.x + ship.w, ship.y + ship.h);
+      g.lineTo(ship.x, ship.y + ship.h);
+      g.closePath();
+      g.fill();
+      g.fillStyle = '#d8faff';
+      g.fillRect(ship.x + ship.w / 2 - 3, ship.y + 10, 6, 8);
       g.fillStyle = '#ffd98a';
       for (const l of lasers) g.fillRect(l.x, l.y, l.w, l.h);
       g.fillStyle = '#a9b3c4';
@@ -126,6 +147,11 @@
         g.beginPath();
         g.arc(a.x + a.w / 2, a.y + a.h / 2, a.w / 2, 0, Math.PI * 2);
         g.fill();
+        g.fillStyle = '#6a798f';
+        g.beginPath();
+        g.arc(a.x + a.w * 0.38, a.y + a.h * 0.38, a.w * 0.12, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = '#a9b3c4';
       }
 
       hud.textContent = over

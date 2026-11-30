@@ -8,6 +8,28 @@
   --border: rgba(160, 218, 255, 0.5);
 }
 
+/* Illustrated framing for the genre hubs, without altering game surfaces. */
+.hub > .hero:not(.world-hero) {
+  border-color: rgba(165, 232, 226, .4);
+  border-radius: 22px;
+  padding: clamp(24px, 4vw, 42px);
+  background: linear-gradient(90deg, rgba(15, 25, 50, .98) 0%, rgba(15, 25, 50, .9) 42%, rgba(15, 25, 50, .35) 100%), url("assets/galaxy-gateway.svg") right center / cover no-repeat, #172440;
+}
+.hub > .hero:not(.world-hero) .tag { max-width: 42ch; line-height: 1.5; }
+.hub .cards .card {
+  border-radius: 18px;
+  border-color: rgba(166, 226, 231, .35);
+  background: radial-gradient(circle at 100% 0%, rgba(146, 161, 255, .18), transparent 42%), linear-gradient(145deg, #233b5a, #17273f);
+  box-shadow: inset 0 1px rgba(255,255,255,.1), 0 12px 24px rgba(0,0,0,.24);
+}
+.hub .cards .card:nth-child(3n + 2) {
+  background: radial-gradient(circle at 100% 0%, rgba(255, 170, 170, .16), transparent 42%), linear-gradient(145deg, #343153, #1d273e);
+}
+.hub .cards .card:nth-child(3n) {
+  background: radial-gradient(circle at 100% 0%, rgba(112, 243, 206, .16), transparent 42%), linear-gradient(145deg, #23434f, #172d40);
+}
+.hub .cards .card a { border-radius: 10px; }
+
 * {
   box-sizing: border-box;
 }
@@ -710,6 +732,22 @@ body::before {
   margin: 0;
   font-size: 1.15rem;
 }
+
+.profile-role, #role {
+  display: inline-block;
+  padding: 5px 12px;
+  border: 1px solid #b1f5e1;
+  border-radius: 999px;
+  color: #f4fffb;
+  font-weight: 800;
+  background: linear-gradient(110deg, #176b70, #b6ffe6, #286e91, #176b70);
+  background-size: 250% 100%;
+  text-shadow: 0 1px 3px #102e3d;
+  box-shadow: 0 0 14px rgba(113, 243, 220, .4);
+  animation: roleShine 5s linear infinite;
+}
+@keyframes roleShine { to { background-position: 250% 0; } }
+@media (prefers-reduced-motion: reduce) { .profile-role, #role { animation: none; } }
 
 .profile-hero-meta p {
   margin: 6px 0 0;

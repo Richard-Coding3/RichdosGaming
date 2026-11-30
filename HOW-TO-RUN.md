@@ -1,5 +1,140 @@
 # Richdos Gaming Website - How To Run
 
+For a Raspberry Pi 3 with a monitor, see [the Raspberry Pi setup guide](./RASPBERRY-PI.md).
+
+## Languages
+
+The language selector provides partial offline translations. Spanish and French
+cover common homepage controls and parts of both arcade galleries; Chinese and Hindi cover some navigation. Other
+listed languages are not translated yet, and untranslated text stays in English.
+Embedded third-party games control their own language. No text is sent to a
+translation service.
+
+## Finding games
+
+On the homepage, use **Find a game** or the game finder near the top to search
+by name. Choose **Show all games** to browse the full list and **Clear search**
+to start again. Genre links are below the featured games.
+
+The player and music controls appear after the page content instead of
+covering it. Ocean Rescue, Sky Hop, Minecraft Parkour, Minecraft Skyblock,
+Mine Crafter Survival and Stealth Heist scale their playfields to the available
+width; keyboard-based games still need a keyboard.
+
+## Account and email limitations
+
+On a Netlify site with Identity enabled, the Account page also has a separate
+online account form. It supports email sign-in, signup (when enabled),
+invitations, and password recovery through Netlify Identity. Confirmation and
+recovery links return to the site and are handled on the Account page. Online
+accounts do not currently synchronize game profiles or grant owner/admin
+permissions. Owner operations remain disabled until separately implemented and
+authorized on the server. Identity is not available on the LAN server or
+GitHub Pages without an Identity backend.
+
+The current profile and email-label controls are local conveniences, not secure
+online authentication or Google sign-in. Email addresses are not verified and
+there is no recovery email service. Do not enter an email or Google password;
+use a unique game-only password. A real recovery system requires a configured
+authentication provider and email delivery.
+
+The exposed hard-coded owner password has been removed. Owner sign-in and the
+password-protected owner operations are disabled until server-side authentication
+is set up. Existing local profiles remain on the device. Historical copies may
+still contain the old password; change it anywhere else it was used. The
+remaining browser-only role checks and LAN API are not secure authentication;
+do not expose them publicly or use them to protect sensitive information.
+
+## Help and support
+
+The help assistant uses preset answers locally; it is not a live AI or person.
+Help notes and reports are stored in the current browser and are not sent to
+staff or synchronized between devices. Do not include passwords or private
+information.
+
+## Multiplayer
+
+The two multiplayer games use room scoreboards, not shared live characters.
+Both players need to join the same room and open the same game through the
+same LAN server URL. GitHub Pages does not run the room server. A scoreboard
+shows an error when it cannot sync; the last score is sent at the end of a run.
+The LAN server is not secure authentication and should not be exposed publicly.
+
+## Online Arcade
+
+Open **Action arcade** from the homepage to play Bubble Shooter, Brick Breaker
+or 2048 hosted by [Tibo Games](https://tibogames.com/free-games-for-websites/).
+Choose a game and press **Load game**. Internet is required; switching games
+ends the current session. A new-tab link is provided if embedding fails.
+
+Open **Online arcade** from the homepage to play Chess, Checkers, Falling
+Cubes, Othello Reversi, Word Puzzle, Solitaire or Sudoku hosted by
+[Playpager](https://playpager.com/embed-games/). Choose a game and press
+**Load game**. These external games require internet; changing games
+restarts the embedded session. Falling Cubes may require landscape orientation
+on a phone. Use the new-tab link if an embed cannot load.
+
+## Discord community
+
+The [community page](./community.html) has a proposed channel and role layout
+and an original emblem for a Richdos Gaming Discord. No server or invite is
+connected yet: create the server in Discord and supply its invite before adding
+a join link. Export the SVG emblem to PNG to upload it as a Discord server icon.
+
+## Miniblox
+
+Choose **Play Miniblox** on the homepage to open the official game in its
+own embedded page. It requires internet and runs on a separate website.
+If the embedded game does not load, use **Open Miniblox in a new tab**; the
+game provider or browser may restrict embedding. Performance on a Raspberry
+Pi 3 depends on the game and browser.
+
+## Music
+
+The music bar plays generated instrumental themes, including the original
+**Phonk Beat** option in the theme selector. Open **Song player**, select a
+track under **Recorded music**, and press **Play recording** to hear one of the
+included recordings without video. These are independent artists, not Taylor
+Swift or Dua Lipa songs. Use the local web server described below rather
+than opening the page directly as `file://`:
+
+- [At the heart of it is just me and you](https://freemusicarchive.org/music/amarent/free-soft-pop/at-the-heart-of-it-is-just-me-and-you/)
+  by Amarent, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/),
+  unchanged (vocal pop).
+- [Eternal Light](https://freemusicarchive.org/music/soundwave-sphere/single/eternal-lightmp3/)
+  by Soundwave Sphere, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/),
+  unchanged (vocal dance).
+- [Afterglow](https://freemusicarchive.org/music/Josh_Woodward/The_Simple_Life_Part_2_1667/JoshWoodward-TheSimpleLife-211-Afterglow/)
+  by Josh Woodward, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/),
+  unchanged (pop / folk).
+- [Dancing Through the Balkans](https://freemusicarchive.org/music/soundwave-sphere/single/dancing-through-the-balkansmp3/)
+  and [Love and Liberation Anthem](https://freemusicarchive.org/music/soundwave-sphere/single/love-and-liberation-anthemmp3/)
+  by [Soundwave Sphere](https://freemusicarchive.org/music/soundwave-sphere/),
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), unchanged (vocal dance).
+- [Phonk Beat](https://freemusicarchive.org/music/vibedepot/phonk/phonk-beat/) by
+  VibeDepot, [CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/),
+  unchanged.
+- [Dance Dance](https://freemusicarchive.org/music/1000-handz/cc-by-free-to-use-dancehouse-instrumentals/dance-dance/)
+  by [1000 Handz](https://1000handz.com/),
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), unchanged.
+
+To play your own song, open
+**Song player**, choose an audio file you have permission to use, and press
+**Play file**. Major-label hits are not included. The file stays on your device
+and is not uploaded. Supported formats depend on your browser.
+
+Alternatively, choose a song and press **Play video** to use a visible YouTube
+player. This requires internet and an HTTP(S) address, not `file://`. On Windows,
+start `start-lan-server.bat` and open `http://127.0.0.1:5501/`; on a Pi, use the
+launcher in the [Raspberry Pi guide](./RASPBERRY-PI.md). Press play in the video
+if autoplay is blocked. Some tracks are explicit. Videos can be unavailable or
+have ads, depending on YouTube and the rights holders; in testing, some did
+not play.
+
+The generated beats pause while a file or video is loaded. Use that player's
+controls for volume and pause; the music bar's volume controls the generated
+beats only. Closing the song panel or leaving the page stops playback.
+
 ## Fastest local run (this PC only)
 Use this when only your own computer needs to play.
 

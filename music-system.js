@@ -3,6 +3,27 @@
   const MUSIC_VOLUME_KEY = "rgw_music_volume_v1";
   const MUSIC_THEME_MODE_KEY = "rgw_music_theme_mode_v1";
   const MUSIC_LAST_AUTO_THEME_KEY = "rgw_music_last_auto_theme_v1";
+  const MUSIC_BASE_URL = new URL(".", document.currentScript.src);
+
+  const RECORDINGS = [
+    { name: "At the heart of it is just me and you - Amarent (vocal pop)", path: "assets/music/at-the-heart-amarent.mp3" },
+    { name: "Eternal Light - Soundwave Sphere (vocal dance)", path: "assets/music/eternal-light-soundwave-sphere.mp3" },
+    { name: "Afterglow - Josh Woodward (pop / folk)", path: "assets/music/afterglow-josh-woodward.mp3" },
+    { name: "Dancing Through the Balkans - Soundwave Sphere (vocal dance)", path: "assets/music/dancing-through-the-balkans-soundwave-sphere.mp3" },
+    { name: "Love and Liberation Anthem - Soundwave Sphere (vocal dance)", path: "assets/music/love-and-liberation-soundwave-sphere.mp3" },
+    { name: "Phonk Beat - VibeDepot (phonk)", path: "assets/music/phonk-beat-vibedepot.mp3" },
+    { name: "Dance Dance - 1000 Handz (dance / synth-pop)", path: "assets/music/dance-dance-1000handz.mp3" }
+  ];
+
+  const SONGS = [
+    { name: "Patient Zero - Taylor Swift", id: "mw3kSNIxjqo" },
+    { name: "Houdini - Dua Lipa", id: "suAR1PYFNYA" },
+    { name: "Dance The Night - Dua Lipa", id: "OiC1rgCPmUQ" },
+    { name: "Espresso - Sabrina Carpenter", id: "eVli-tstM5E" },
+    { name: "Close Eyes - DVRST", id: "ao4RCon11eY" },
+    { name: "Murder In My Mind - Kordhell (explicit)", id: "RXRWE_XQ8aE" },
+    { name: "NEON BLADE - MoonDeity (explicit)", id: "gfIb3nMjXgg" }
+  ];
 
   let audioCtx = null;
   let noiseBuffer = null;
@@ -14,6 +35,8 @@
   let phraseShift = 0;
   let bassShift = 0;
   let uiInjected = false;
+  let songActive = false;
+  let songObjectUrl = null;
   let enabled = localStorage.getItem(MUSIC_ENABLED_KEY) !== "0";
   let themeMode = localStorage.getItem(MUSIC_THEME_MODE_KEY) || "auto";
   let volume = Number(localStorage.getItem(MUSIC_VOLUME_KEY) || "0.025");
@@ -23,6 +46,18 @@
   volume = Math.max(0, Math.min(0.08, volume));
 
   const THEMES = {
+    phonk: {
+      tempo: 220,
+      lead: [293.66, 349.23, 392, 349.23, 261.63, 293.66, 233.08, 261.63],
+      bass: [73.42, 73.42, 87.31, 73.42, 65.41, 65.41, 58.27, 65.41],
+      pulse: [146.83, 174.61, 196, 174.61, 130.81, 146.83, 116.54, 130.81],
+      leadType: "square",
+      bassType: "sawtooth",
+      pulseType: "triangle",
+      leadVol: 0.7,
+      bassVol: 0.8,
+      pulseVol: 0.2
+    },
     home: {
       tempo: 360,
       lead: [261.63, 293.66, 329.63, 392, 440, 392, 329.63, 293.66],
@@ -284,6 +319,7 @@
 
   const THEME_LABELS = {
     auto: "Auto",
+    phonk: "Phonk Beat",
     minecraft: "Minecraft-Like",
     home: "Home",
     shooting: "Shooting",
@@ -567,7 +603,7 @@
   }
 
   function themeUsesBeat(themeId) {
-    return ["racing", "shooting", "arcade", "party", "rhythm", "miniblox", "minecraft"].includes(themeId);
+    return ["phonk", "racing", "shooting", "arcade", "party", "rhythm", "miniblox", "minecraft"].includes(themeId);
   }
 
   function musicTick() {
@@ -613,13 +649,14 @@
         activeTheme = THEMES[activeThemeId] || THEMES.home;
         phraseShift = 0;
         bassShift = 0;
+        resetMusicTimer();
         updateThemeLabel();
       }
     }
   }
 
   function startMusic() {
-    if (!enabled) return;
+    if (!enabled || songActive) return;
     const ctx = ensureAudio();
     if (!ctx) return;
 
@@ -639,6 +676,12 @@
     }
   }
 
+  function resetMusicTimer() {
+    if (!musicTimer) return;
+    stopMusic();
+    musicTimer = setInterval(musicTick, activeTheme.tempo);
+  }
+
   function restartMusicWithTheme() {
     stopMusic();
     step = 0;
@@ -652,7 +695,7 @@
   }
 
   function updateThemeLabel() {
-    const tag = document.getElementById("rgwMusicTheme");
+    const tag = document.getElementById("rgwMusicThemeLabel");
     if (!tag) return;
     const modeText = themeMode === "auto" ? "auto" : "manual";
     const label = THEME_LABELS[activeThemeId] || activeThemeId;
@@ -692,10 +735,12 @@
     step = 0;
     phraseShift = 0;
     bassShift = 0;
+    resetMusicTimer();
     updateThemeLabel();
   }
 
   function setEnabled(next) {
+    if (next && songActive) stopSong();
     enabled = !!next;
     localStorage.setItem(MUSIC_ENABLED_KEY, enabled ? "1" : "0");
     if (enabled) {
@@ -709,7 +754,99 @@
   function updateButton() {
     const btn = document.getElementById("rgwMusicBtn");
     if (!btn) return;
-    btn.textContent = enabled ? "Music: ON" : "Music: OFF";
+    btn.textContent = enabled ? (songActive ? "Beats: paused" : "Beats: ON") : "Beats: OFF";
+    btn.setAttribute("aria-pressed", String(enabled));
+  }
+
+  function clearSongPlayer() {
+    const player = document.getElementById("rgwSongPlayer");
+    if (player) player.replaceChildren();
+    if (songObjectUrl) {
+      URL.revokeObjectURL(songObjectUrl);
+      songObjectUrl = null;
+    }
+  }
+
+  function stopSong() {
+    const status = document.getElementById("rgwSongStatus");
+    clearSongPlayer();
+    songActive = false;
+    if (status) status.textContent = "Choose a recording, video or audio file.";
+    updateButton();
+    if (enabled && !document.hidden) startMusic();
+  }
+
+  function playVideo() {
+    const select = document.getElementById("rgwSongSelect");
+    const status = document.getElementById("rgwSongStatus");
+    const song = SONGS[Number(select.value)];
+    if (!song) {
+      status.textContent = "Choose a song first.";
+      return;
+    }
+    if (location.protocol !== "http:" && location.protocol !== "https:") {
+      status.textContent = "Video needs the site opened through a web server. See HOW-TO-RUN.md.";
+      return;
+    }
+    clearSongPlayer();
+    songActive = true;
+    stopMusic();
+    updateButton();
+    const frame = document.createElement("iframe");
+    frame.title = song.name + " video player";
+    frame.allow = "autoplay; encrypted-media; picture-in-picture";
+    frame.allowFullscreen = true;
+    frame.referrerPolicy = "strict-origin-when-cross-origin";
+    frame.src = "https://www.youtube-nocookie.com/embed/" + song.id + "?autoplay=1&playsinline=1&rel=0";
+    document.getElementById("rgwSongPlayer").replaceChildren(frame);
+    status.textContent = "Selected " + song.name + ". Press play in the video if needed. The video may be unavailable.";
+  }
+
+  function playLocalSong() {
+    const file = document.getElementById("rgwSongFile").files[0];
+    const status = document.getElementById("rgwSongStatus");
+    if (!file) {
+      status.textContent = "Choose an audio file first.";
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    startRecording(url, file.name, true);
+  }
+
+  function startRecording(url, name, localFile) {
+    const player = document.getElementById("rgwSongPlayer");
+    const status = document.getElementById("rgwSongStatus");
+    clearSongPlayer();
+    songActive = true;
+    stopMusic();
+    updateButton();
+    if (localFile) songObjectUrl = url;
+    const audio = document.createElement("audio");
+    audio.controls = true;
+    audio.src = url;
+    audio.setAttribute("aria-label", "Audio player for " + name);
+    audio.addEventListener("error", function () {
+      status.textContent = "This audio could not be played. Check the file is available and supported by your browser.";
+    });
+    player.replaceChildren(audio);
+    status.textContent = "Loaded " + name + ". Use the audio controls to play and adjust volume.";
+    audio.play().catch(function () {
+      if (audio.isConnected && !audio.error) status.textContent = "Playback could not start automatically. Press play in the audio controls.";
+    });
+  }
+
+  function playRecording() {
+    const index = Number(document.getElementById("rgwRecordingSelect").value);
+    const recording = RECORDINGS[index];
+    if (!recording) {
+      document.getElementById("rgwSongStatus").textContent = "Choose a recording first.";
+      return;
+    }
+    if (location.protocol !== "http:" && location.protocol !== "https:") {
+      document.getElementById("rgwSongStatus").textContent = "Open the site through a web server to play the included recordings. See HOW-TO-RUN.md.";
+      return;
+    }
+    startRecording(new URL(recording.path, MUSIC_BASE_URL).href, recording.name, false);
   }
 
   function injectUI() {
@@ -718,11 +855,32 @@
     const wrap = document.createElement("div");
     wrap.className = "rgw-music-wrap";
     wrap.innerHTML =
-      '<button id="rgwMusicBtn" type="button">Music: ON</button>' +
-      '<select id="rgwMusicMode"></select>' +
+      '<button id="rgwMusicBtn" type="button">Beats: ON</button>' +
+      '<select id="rgwMusicMode" aria-label="Instrumental music theme"></select>' +
       '<button id="rgwMusicNext" type="button" title="Next theme">Next</button>' +
-      '<label class="rgw-music-vol"><input id="rgwMusicVol" type="range" min="0" max="0.08" step="0.002" /><span id="rgwMusicVolText">Vol</span></label>' +
-      '<span id="rgwMusicTheme"></span>';
+      '<label class="rgw-music-vol"><input id="rgwMusicBarVol" type="range" min="0" max="0.08" step="0.002" aria-label="Instrumental music volume" /><span id="rgwMusicVolText">Vol</span></label>' +
+      '<span id="rgwMusicThemeLabel"></span>' +
+      '<details class="rgw-song-menu"><summary>Song player</summary><div class="rgw-song-panel">' +
+      '<strong>SONG PLAYER</strong><p>Play a licensed recording, an official video, or your own audio file. Some videos are explicit.</p>' +
+      '<label for="rgwRecordingSelect">Recorded music (audio only)</label><select id="rgwRecordingSelect"></select>' +
+      '<div class="rgw-song-actions"><button id="rgwRecordingPlay" type="button">Play recording</button></div>' +
+      '<details><summary>Music credits and licences</summary><p>' +
+      '<a href="https://freemusicarchive.org/music/amarent/free-soft-pop/at-the-heart-of-it-is-just-me-and-you/" target="_blank" rel="noopener noreferrer">At the heart of it is just me and you</a> by Amarent; ' +
+      '<a href="https://freemusicarchive.org/music/soundwave-sphere/single/eternal-lightmp3/" target="_blank" rel="noopener noreferrer">Eternal Light</a> by Soundwave Sphere; ' +
+      '<a href="https://freemusicarchive.org/music/Josh_Woodward/The_Simple_Life_Part_2_1667/JoshWoodward-TheSimpleLife-211-Afterglow/" target="_blank" rel="noopener noreferrer">Afterglow</a> by Josh Woodward; ' +
+      '<a href="https://freemusicarchive.org/music/soundwave-sphere/single/dancing-through-the-balkansmp3/" target="_blank" rel="noopener noreferrer">Dancing Through the Balkans</a> and ' +
+      '<a href="https://freemusicarchive.org/music/soundwave-sphere/single/love-and-liberation-anthemmp3/" target="_blank" rel="noopener noreferrer">Love and Liberation Anthem</a> by <a href="https://freemusicarchive.org/music/soundwave-sphere/" target="_blank" rel="noopener noreferrer">Soundwave Sphere</a>; ' +
+      '<a href="https://freemusicarchive.org/music/1000-handz/cc-by-free-to-use-dancehouse-instrumentals/dance-dance/" target="_blank" rel="noopener noreferrer">Dance Dance</a> by <a href="https://1000handz.com/" target="_blank" rel="noopener noreferrer">1000 Handz</a>: <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. ' +
+      '<a href="https://freemusicarchive.org/music/vibedepot/phonk/phonk-beat/" target="_blank" rel="noopener noreferrer">Phonk Beat</a> by VibeDepot: <a href="https://creativecommons.org/licenses/by-nd/4.0/" target="_blank" rel="noopener noreferrer">CC BY-ND 4.0</a>. All recordings unchanged.</p></details>' +
+      '<label for="rgwSongSelect">Choose a video</label><select id="rgwSongSelect"></select>' +
+      '<div class="rgw-song-actions"><button id="rgwSongVideoPlay" type="button">Play video</button></div>' +
+      '<p>Videos need internet and a web server; availability and ads are controlled by YouTube.</p>' +
+      '<label for="rgwSongFile">Choose an audio file</label>' +
+      '<input id="rgwSongFile" type="file" accept="audio/*" />' +
+      '<div class="rgw-song-actions"><button id="rgwSongFilePlay" type="button">Play file</button>' +
+      '<button id="rgwSongStop" type="button">Stop song</button></div>' +
+      '<p id="rgwSongStatus" role="status">Choose a recording, video or audio file.</p>' +
+      '<div id="rgwSongPlayer"></div><p>Use the player controls for volume and pause. Closing this panel stops the song.</p></div></details>';
 
     const style = document.createElement("style");
     style.textContent =
@@ -734,7 +892,12 @@
       ".rgw-music-wrap .rgw-music-vol input{width:90px;accent-color:#7ee5ff}" +
       ".rgw-music-wrap .rgw-music-vol span{color:#d7eeff;font:700 10px Trebuchet MS,sans-serif;min-width:44px;text-align:right}" +
       ".rgw-music-wrap span{color:#cfe9ff;font:700 11px Trebuchet MS,sans-serif;background:rgba(9,26,41,.9);border:1px solid rgba(163,225,255,.5);padding:4px 7px;border-radius:8px}" +
-      "@media (max-width: 980px){.rgw-music-wrap{left:74px;top:10px;gap:6px}.rgw-music-wrap span{display:none}.rgw-music-wrap .rgw-music-vol input{width:70px}}";
+      ".rgw-song-menu{position:relative;color:#eef8ff;font:700 12px Trebuchet MS,sans-serif}" +
+      ".rgw-song-menu summary{cursor:pointer;border:1px solid rgba(174,234,255,.65);background:#102e48;padding:6px 9px;border-radius:9px}" +
+      ".rgw-song-panel{position:absolute;right:0;top:calc(100% + 6px);width:min(380px,90vw);max-height:75vh;overflow:auto;background:linear-gradient(160deg,#102b43,#15172d);border:1px solid #80cce2;border-radius:14px;padding:14px;box-shadow:0 12px 28px rgba(0,0,0,.55)}" +
+      ".rgw-song-panel strong{color:#8df2d1;letter-spacing:.1em}.rgw-song-panel a{color:#a6eaff}.rgw-song-panel p{margin:8px 0;line-height:1.4;font-weight:400}.rgw-song-panel label{display:block;margin:10px 0 5px}.rgw-song-panel select,.rgw-song-panel input[type=file],.rgw-song-panel audio{width:100%}.rgw-song-panel input[type=file]{margin-bottom:8px}.rgw-song-actions{display:flex;gap:8px;margin:10px 0}.rgw-song-panel iframe{display:block;width:100%;height:210px;min-width:200px;border:0;border-radius:8px;background:#000}" +
+      "@media (max-width: 980px){.rgw-music-wrap{left:74px;top:10px;gap:6px}.rgw-music-wrap #rgwMusicThemeLabel{display:none}.rgw-music-wrap .rgw-music-vol input{width:70px}}" +
+      "@media (max-width: 600px){.rgw-music-wrap{left:8px;right:8px;top:auto;bottom:8px;flex-wrap:wrap;justify-content:center;gap:5px}.rgw-song-panel{position:fixed;left:8px;right:8px;width:auto;top:auto;bottom:105px}.rgw-music-wrap .rgw-music-vol input{width:56px}}";
 
     document.head.appendChild(style);
     document.body.appendChild(wrap);
@@ -742,10 +905,32 @@
     const btn = document.getElementById("rgwMusicBtn");
     const mode = document.getElementById("rgwMusicMode");
     const nextBtn = document.getElementById("rgwMusicNext");
-    const vol = document.getElementById("rgwMusicVol");
-    const themeTag = document.getElementById("rgwMusicTheme");
+    const vol = document.getElementById("rgwMusicBarVol");
+    const songMenu = wrap.querySelector(".rgw-song-menu");
 
-    const keys = ["auto", "miniblox", "rain", "lounge", "minecraft", "forest", "ocean", "desert", "home", "shooting", "racing", "puzzle", "arcade", "realistic", "party", "rhythm", "stealth", "tycoon", "chill"];
+    const recordingSelect = document.getElementById("rgwRecordingSelect");
+    RECORDINGS.forEach(function (recording, index) {
+      const option = document.createElement("option");
+      option.value = String(index);
+      option.textContent = recording.name;
+      recordingSelect.appendChild(option);
+    });
+    document.getElementById("rgwRecordingPlay").addEventListener("click", playRecording);
+    const songSelect = document.getElementById("rgwSongSelect");
+    SONGS.forEach(function (song, index) {
+      const option = document.createElement("option");
+      option.value = String(index);
+      option.textContent = song.name;
+      songSelect.appendChild(option);
+    });
+    document.getElementById("rgwSongVideoPlay").addEventListener("click", playVideo);
+    document.getElementById("rgwSongStop").addEventListener("click", stopSong);
+    document.getElementById("rgwSongFilePlay").addEventListener("click", playLocalSong);
+    songMenu.addEventListener("toggle", function () {
+      if (!songMenu.open && songActive) stopSong();
+    });
+
+    const keys = ["auto", "phonk", "miniblox", "rain", "lounge", "minecraft", "forest", "ocean", "desert", "home", "shooting", "racing", "puzzle", "arcade", "realistic", "party", "rhythm", "stealth", "tycoon", "chill"];
     for (let i = 0; i < keys.length; i += 1) {
       const k = keys[i];
       const opt = document.createElement("option");
@@ -788,6 +973,10 @@
     if (Number.isFinite(nextVolume) && Math.abs(nextVolume - volume) > 0.0005) {
       setVolume(nextVolume);
     }
+    const mode = document.getElementById("rgwMusicMode");
+    const vol = document.getElementById("rgwMusicBarVol");
+    if (mode) mode.value = THEME_LABELS[themeMode] ? themeMode : "auto";
+    if (vol) vol.value = String(volume);
   }
 
   function onFirstInteract() {
@@ -810,6 +999,12 @@
 
   window.addEventListener("pagehide", function () {
     stopMusic();
+    if (songActive) {
+      clearSongPlayer();
+      songActive = false;
+      document.getElementById("rgwSongStatus").textContent = "Choose a recording, video or audio file.";
+      updateButton();
+    }
   });
 
   window.addEventListener("storage", function (ev) {
@@ -818,6 +1013,7 @@
       syncFromStorage();
     }
   });
+  window.addEventListener("rgw-music-settings-changed", syncFromStorage);
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", function () {

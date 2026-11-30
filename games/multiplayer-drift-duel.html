@@ -27,6 +27,7 @@
   <div id="track"><div id="car"></div></div>
 
   <script src="../player-system.js"></script>
+  <script src="room-scoreboard.js"></script>
   <script>
     const GAME_ID='multiplayer-drift-duel';
     const room = RGW.getCurrentRoomCode() || new URLSearchParams(location.search).get('room') || '';
@@ -75,14 +76,7 @@
       requestAnimationFrame(gameLoop);
     }
 
-    async function syncBoard(){
-      if(!alive) return;
-      await RGW.submitRoomScore(GAME_ID, score, room);
-      const board = await RGW.getRoomLeaderboard(GAME_ID, room);
-      const items = (board && board.scores) ? board.scores : [];
-      if(!items.length){ rows.innerHTML='<li>Waiting for players...</li>'; return; }
-      rows.innerHTML = items.slice(0,8).map(r=>`<li>${r.username}: ${r.score}</li>`).join('');
-    }
+    const scoreboard = room ? createRoomScoreboard(GAME_ID, room, rows, () => score, 1600) : null;
 
     setInterval(()=>{
       if(!alive) return;
@@ -91,9 +85,9 @@
       if(timeLeft<=0){
         alive=false;
         hud.textContent=`Game Over | Score: ${score}`;
+        if (scoreboard) scoreboard.finish();
       }
     },1000);
-    setInterval(syncBoard,1600);
 
     renderCar();
     gameLoop();
@@ -102,5 +96,4 @@
   <script src="../music-system.js"></script>
 </body>
 </html>
-
 

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300">
+  <defs><linearGradient id="sky" x2="1" y2="1"><stop stop-color="#1b1745"/><stop offset="1" stop-color="#9c4a73"/></linearGradient><linearGradient id="car" x2="1" y2="1"><stop stop-color="#ffb57e"/><stop offset="1" stop-color="#ee488c"/></linearGradient></defs>
+  <path fill="url(#sky)" d="M0 0h640v300H0z"/>
+  <circle cx="491" cy="77" r="65" fill="#ffb488" opacity=".45"/>
+  <path fill="#29234d" d="M0 174 76 117 126 148 208 87 289 161 355 113 447 176 519 135 640 176v124H0z"/>
+  <path fill="#151a38" d="m0 300 225-133h188l227 133z"/>
+  <path d="m321 181-24 119m67-119 93 119" stroke="#78eaff" stroke-width="3" opacity=".35"/>
+  <path d="m369 199-11 24m-13 30-17 47" stroke="#ffd99c" stroke-width="5" stroke-linecap="round"/>
+  <path fill="url(#car)" d="m250 234 17-28 29-8h57l27 10 15 26-9 14H258z"/>
+  <path fill="#273961" d="m283 209 18-7h45l17 8 4 9h-93z"/>
+  <path fill="#ffe5ae" d="M262 230h20v7h-20zm104 0h20v7h-20z"/>
+  <path d="M207 259h-65m53 13H95m333-13h65m-53 13h100" stroke="#84e6ff" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+</svg>
