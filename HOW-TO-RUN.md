@@ -38,6 +38,9 @@ Netlify Blobs, not emailed; reviewers must open the panel. Do not include
 passwords or sensitive details. The newest 100 requests are displayed.
 Assign roles in the Netlify Identity dashboard. Role changes take effect on the
 target's next login or token refresh.
+The leaderboard includes all game roles and shows shiny game-role badges. These
+roles come from local or LAN profiles and are not verified Identity roles. Online
+Identity accounts are not linked to game profiles or leaderboard entries.
 Existing local owner operations remain disabled until separately implemented and
 authorized on the server. Identity and this function are not available on the
 LAN server or GitHub Pages without a Netlify backend.

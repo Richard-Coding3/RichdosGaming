@@ -2722,7 +2722,7 @@
     const r = String(role || "player").toLowerCase();
     if (r === "owner") return "Owner";
     if (r === "admin") return "Admin";
-    if (r === "mod") return "Mod";
+    if (r === "mod" || r === "moderator") return "Moderator";
     if (r === "helper") return "Helper";
     if (r === "judge") return "Judge";
     return "Player";

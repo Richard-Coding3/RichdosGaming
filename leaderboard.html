@@ -19,6 +19,7 @@
       <h2>Global Rankings</h2>
       <p><a href="index.html">Home</a> | <a href="account.html">Account</a> | <a href="shop.html">Shop</a> | <a href="streak.html">🔥 Streak</a> | <a href="weekly-competition.html">Weekly Competition</a></p>
       <p id="modeNote">Mode: loading...</p>
+      <p>Role badges here are local or LAN game-profile labels, not verified online Identity roles.</p>
 
       <div class="glass-strip" role="group" aria-label="Leaderboard controls">
         <span class="pill">Live Rank Board</span>
@@ -45,7 +46,7 @@
             <tr>
               <th>#</th>
               <th>Player</th>
-              <th>Role</th>
+              <th>Game role</th>
               <th>Power Role</th>
               <th>Rank</th>
               <th>Rank Points</th>
@@ -94,14 +95,6 @@
       });
     }
 
-    function isPrivilegedPlayer(p) {
-      const name = String((p && p.username) || '').trim();
-      const role = String((p && p.role) || '').toLowerCase();
-      if (role === 'owner' || role === 'admin' || role === 'helper') return true;
-      if (name && (RGW.isOwnerUser(name) || RGW.isAdminUser(name) || RGW.isHelperUser(name))) return true;
-      return false;
-    }
-
     function updateSummary(players) {
       const totalPlayers = players.length;
       const totalPlays = players.reduce((sum, p) => sum + asNum(p.totalPlays), 0);
@@ -117,7 +110,7 @@
         ['Total Plays', fmt(totalPlays)],
         ['Score Pool', fmt(totalScore)],
         ['Current #1', top]
-      ].map(([k, v]) => `<article class="stat-card"><p class="stat-k">${k}</p><p class="stat-v">${v}</p></article>`).join('');
+      ].map(([k, v]) => `<article class="stat-card"><p class="stat-k">${esc(k)}</p><p class="stat-v">${esc(v)}</p></article>`).join('');
 
       const top3 = players.slice(0, 3);
       if (!top3.length) {
@@ -125,7 +118,7 @@
       } else {
         const labels = ['#1 Champion', '#2 Elite', '#3 Contender'];
         podium.innerHTML = top3.map((p, i) => {
-          return `<article class="podium-card podium-card--${i + 1}"><p class="podium-rank">${labels[i]}</p><p class="podium-name">${p.username || 'Unknown'}</p><p class="podium-score">Score ${fmt(asNum(p.totalScore))} · Best ${fmt(asNum(p.bestScore))}</p></article>`;
+          return `<article class="podium-card podium-card--${i + 1}"><p class="podium-rank">${labels[i]}</p><p class="podium-name">${esc(p.username || 'Unknown')}</p><p class="podium-score">Score ${fmt(asNum(p.totalScore))} · Best ${fmt(asNum(p.bestScore))}</p></article>`;
         }).join('');
       }
 
@@ -137,7 +130,7 @@
       } else {
         const labels = ['#1 Credit King', '#2 Big Saver', '#3 Rich Grinder'];
         creditsPodium.innerHTML = topCredits.map((p, i) => {
-          return `<article class="podium-card"><p class="podium-rank">${labels[i]}</p><p class="podium-name">${p.username || 'Unknown'}</p><p class="podium-score">Credits ${fmt(asNum(p.credits))} · Points ${fmt(asNum(p.rankPoints))}</p></article>`;
+          return `<article class="podium-card"><p class="podium-rank">${labels[i]}</p><p class="podium-name">${esc(p.username || 'Unknown')}</p><p class="podium-score">Credits ${fmt(asNum(p.credits))} · Points ${fmt(asNum(p.rankPoints))}</p></article>`;
         }).join('');
       }
     }
@@ -199,7 +192,8 @@
         const me = current && p.username === current;
         const rankLabel = medals[i] ? `<span class="rank-medal">${medals[i]}</span>${rank}` : String(rank);
         const rowClass = `${me ? 'row-me' : ''} ${i < 3 ? 'row-top' : ''}`.trim();
-        const roleCell = `<strong>${esc(RGW.getRoleLabel(p.role || 'player'))}</strong>`;
+        const role = String(p.role || 'player').toLowerCase();
+        const roleCell = `<span class="profile-role" data-role="${esc(role)}">${esc(RGW.getRoleLabel(role))}</span>`;
         const titleList = RGW.getPlayerTitles(p.username || '');
         const titleHtml = Array.isArray(titleList) && titleList.length
           ? `<div class="row-titles">${titleList.map(t => `<span class="power-role-pill power-role-none">${esc(t)}</span>`).join('')}</div>`
@@ -213,18 +207,15 @@
         const tier = p.rankName || RGW.rankFromPoints(rankPoints);
         const credits = asNum(p.credits);
         const level = asNum(p.level) || RGW.levelFromPoints(rankPoints);
-        return `<tr class="${rowClass}"><td class="rank">${rankLabel}</td><td><span class="player-cell"><span class="player-avatar">${avatar}</span>${esc(p.username || 'Unknown')}</span>${titleHtml}</td><td>${roleCell}</td><td>${powerRoleCell}</td><td>${tier}</td><td>${fmt(rankPoints)}</td><td>${fmt(credits)}</td><td>${fmt(level)}</td><td>${fmt(asNum(p.totalPlays))}</td><td>${fmt(asNum(p.totalScore))}</td><td>${fmt(asNum(p.bestScore))}</td></tr>`;
+        return `<tr class="${rowClass}"><td class="rank">${rankLabel}</td><td><span class="player-cell"><span class="player-avatar">${avatar}</span>${esc(p.username || 'Unknown')}</span>${titleHtml}</td><td>${roleCell}</td><td>${powerRoleCell}</td><td>${esc(tier)}</td><td>${fmt(rankPoints)}</td><td>${fmt(credits)}</td><td>${fmt(level)}</td><td>${fmt(asNum(p.totalPlays))}</td><td>${fmt(asNum(p.totalScore))}</td><td>${fmt(asNum(p.bestScore))}</td></tr>`;
       }).join('');
     }
 
     async function loadBoard() {
       const players = await RGW.getLeaderboardArray();
-      allPlayers = (Array.isArray(players) ? players : []).filter(p => !isPrivilegedPlayer(p));
+      allPlayers = Array.isArray(players) ? players : [];
       lastUpdate.textContent = `Updated: ${new Date().toLocaleTimeString()}`;
-      const isLan = location.protocol === 'http:' || location.protocol === 'https:';
-      modeNote.textContent = isLan
-        ? 'Mode: Shared LAN leaderboard active for all devices on this server.'
-        : 'Mode: Local only. Open through LAN server URL to share rankings.';
+      modeNote.textContent = 'Shows LAN scores when available, otherwise cached or local game profiles.';
 
       if (!allPlayers.length) {
         rows.innerHTML = '<tr><td colspan="11">No players yet. Start any game to create stats.</td></tr>';
@@ -244,5 +235,3 @@
   <script src="music-system.js"></script>
 </body>
 </html>
-
-

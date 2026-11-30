@@ -1174,7 +1174,7 @@
     const roles = (user?.roles || []).map((role2) => String(role2).toLowerCase());
     const priority = ["owner", "admin", "moderator", "helper", "judge"];
     const role = priority.find((value) => roles.includes(value));
-    document.getElementById("onlineRole").textContent = user ? role || "player" : "Signed out";
+    document.getElementById("onlineRole").textContent = user ? { owner: "Owner", admin: "Admin", moderator: "Moderator", helper: "Helper", judge: "Judge" }[role] || "Player" : "Signed out";
     document.getElementById("onlineRole").dataset.role = role || "player";
     document.getElementById("onlineStaffPanel").hidden = !role;
     document.getElementById("staffUsersPanel").hidden = !roles.some((value) => ["owner", "admin", "moderator"].includes(value));
