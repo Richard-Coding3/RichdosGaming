@@ -33,7 +33,7 @@
       </div>
     </header>
 
-    <section class="about">
+    <section class="about" id="onlineAccount">
       <h2>Online account (Netlify Identity)</h2>
       <p>Online sign-in and staff permissions are separate from the local game profile below.</p>
       <p id="onlineAuthUser">Checking online account...</p>
@@ -56,8 +56,10 @@
       <p id="onlineAuthStatus" class="status-line" role="status"></p>
     </section>
 
-    <section class="about" id="onlineStaffPanel" hidden>
-      <h2>Online staff panel</h2>
+    <section class="about" id="onlineStaffPanel">
+      <h2 id="onlineStaffTitle">Online staff panel</h2>
+      <p id="onlineStaffAccess" role="status">Checking online staff access...</p>
+      <div id="onlineStaffControls" hidden>
       <p>Online roles are checked by the server. Local game roles are separate. Requests are stored for higher-ranking staff; avoid passwords or sensitive information.</p>
       <div id="staffUsersPanel" hidden>
         <button id="staffLoadUsers" class="btn" type="button">View registered accounts</button>
@@ -73,14 +75,15 @@
         <ul id="staffRequestList"></ul>
       </div>
       <p>Role changes currently require the Netlify Identity dashboard.</p>
-    </section>
-
-    <section class="about">
-      <h2>Online owner tools</h2>
-      <p>List online Identity accounts. Access is checked on the server using your Netlify Owner role. Existing local game controls remain disabled.</p>
-      <button id="ownerOnlineUsers" class="btn" type="button">Load online users</button>
-      <p id="ownerOnlineStatus" class="status-line" role="status"></p>
-      <ul id="ownerOnlineList"></ul>
+      <div id="onlineOwnerTools" hidden>
+        <h3>Online owner tools</h3>
+        <p>List online Identity accounts. Access is checked on the server using your Netlify Owner role.</p>
+        <button id="ownerOnlineUsers" class="btn" type="button">Load online users</button>
+        <p id="ownerOnlineStatus" class="status-line" role="status"></p>
+        <ul id="ownerOnlineList"></ul>
+      </div>
+      </div>
+      <p>Older game controls, including score resets and bans, are not available in this online panel.</p>
     </section>
 
     <section class="about">
@@ -127,7 +130,9 @@
         <div id="profileHeroAvatar" class="profile-hero-avatar">🙂</div>
         <div class="profile-hero-meta">
           <h3 id="profileHeroName">Player</h3>
-          <span>Game role: </span><span id="profileHeroRole" class="profile-role">Player</span>
+          <span>Local game role: </span><span id="profileHeroRole" class="profile-role">Player</span>
+          <div>Online account role: <span id="profileOnlineRole" class="profile-role">Checking...</span></div>
+          <p>These are separate accounts. <a href="#onlineAccount">Check online sign-in</a>.</p>
           <p id="profileHeroMeta">Role and titles will show here.</p>
         </div>
       </div>

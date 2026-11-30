@@ -798,8 +798,13 @@
     frame.allowFullscreen = true;
     frame.referrerPolicy = "strict-origin-when-cross-origin";
     frame.src = "https://www.youtube-nocookie.com/embed/" + song.id + "?autoplay=1&playsinline=1&rel=0";
-    document.getElementById("rgwSongPlayer").replaceChildren(frame);
-    status.textContent = "Selected " + song.name + ". Press play in the video if needed. The video may be unavailable.";
+    const link = document.createElement("a");
+    link.href = "https://www.youtube.com/watch?v=" + encodeURIComponent(song.id);
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "Open this video on YouTube";
+    document.getElementById("rgwSongPlayer").replaceChildren(frame, link);
+    status.textContent = "Selected " + song.name + ". If the video is blocked here, use the YouTube link below.";
   }
 
   function playLocalSong() {

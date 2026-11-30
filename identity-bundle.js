@@ -1176,13 +1176,20 @@
     const role = priority.find((value) => roles.includes(value));
     document.getElementById("onlineRole").textContent = user ? { owner: "Owner", admin: "Admin", moderator: "Moderator", helper: "Helper", judge: "Judge" }[role] || "Player" : "Signed out";
     document.getElementById("onlineRole").dataset.role = role || "player";
-    document.getElementById("onlineStaffPanel").hidden = !role;
+    document.getElementById("profileOnlineRole").textContent = document.getElementById("onlineRole").textContent;
+    document.getElementById("profileOnlineRole").dataset.role = role || "player";
+    document.getElementById("onlineStaffTitle").textContent = role ? document.getElementById("onlineRole").textContent + " online staff panel" : "Online staff panel";
+    document.getElementById("onlineStaffAccess").textContent = role ? "Signed in with the " + document.getElementById("onlineRole").textContent + " online role." : user ? "This online account has no staff role. Roles are assigned in Netlify Identity." : secureOrigin ? "Sign in to your online staff account above to open your panel." : "Online staff panels require the HTTPS Netlify site; they are not available on a local or LAN page.";
+    document.getElementById("onlineStaffControls").hidden = !role;
+    document.getElementById("onlineOwnerTools").hidden = !roles.includes("owner");
     document.getElementById("staffUsersPanel").hidden = !roles.some((value) => ["owner", "admin", "moderator"].includes(value));
     document.getElementById("staffLoadRequests").hidden = !roles.some((value) => ["owner", "admin", "moderator"].includes(value));
     document.getElementById("staffUsersList").replaceChildren();
     document.getElementById("staffRequestList").replaceChildren();
     document.getElementById("staffUsersStatus").textContent = "";
     document.getElementById("staffRequestStatus").textContent = "";
+    document.getElementById("ownerOnlineList").replaceChildren();
+    document.getElementById("ownerOnlineStatus").textContent = "";
   }
   async function staffAction(button, statusId, action) {
     const result = document.getElementById(statusId);
@@ -1236,7 +1243,7 @@
   function message(text) {
     status.textContent = text;
   }
-  async function perform(action) {
+  async function perform(action, onError) {
     buttons.forEach((button) => {
       button.disabled = true;
     });
@@ -1244,6 +1251,7 @@
       await action();
     } catch (error) {
       console.error("Online account operation failed:", error);
+      if (onError) onError();
       message(error instanceof Error ? error.message : "Online account operation failed. Please try again.");
     } finally {
       buttons.forEach((button) => {
@@ -1310,5 +1318,11 @@
     } else {
       showUser(await getUser());
     }
+  }, () => {
+    showUser(null);
+    document.getElementById("onlineAuthUser").textContent = "Online account could not be checked.";
+    document.getElementById("onlineRole").textContent = "Unavailable";
+    document.getElementById("profileOnlineRole").textContent = "Unavailable";
+    document.getElementById("onlineStaffAccess").textContent = "Online staff access could not be checked. See the online account message above.";
   });
 })();

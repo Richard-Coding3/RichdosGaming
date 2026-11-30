@@ -3640,7 +3640,7 @@
 
     const style = document.createElement("style");
     style.textContent =
-      ".rgw-bottom-pages{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:9998;display:flex;gap:8px;padding:8px 10px;border-radius:999px;background:rgba(6,20,34,.9);border:1px solid rgba(164,220,255,.45);box-shadow:0 12px 24px rgba(0,0,0,.32)}" +
+      ".rgw-bottom-pages{position:static;box-sizing:border-box;width:fit-content;max-width:calc(100% - 24px);margin:12px auto;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:8px 10px;border-radius:24px;background:rgba(6,20,34,.9);border:1px solid rgba(164,220,255,.45);box-shadow:0 12px 24px rgba(0,0,0,.32)}" +
       ".rgw-bottom-pages a{width:30px;height:30px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:#e9f9ff;font-weight:800;background:rgba(32,77,107,.65);border:1px solid rgba(167,224,255,.36)}" +
       ".rgw-bottom-pages a.active{background:linear-gradient(135deg,#4bd5f8,#58e8a7);color:#082637;border-color:rgba(145,255,225,.85)}";
     document.head.appendChild(style);
@@ -3655,6 +3655,7 @@
     const dock = document.createElement("nav");
     dock.id = "rgwSideDock";
     dock.className = "rgw-side-dock";
+    dock.setAttribute("aria-label", "Quick links");
     dock.innerHTML =
       '<a href="messages.html" title="Messages">Messages</a>' +
       '<a href="help-center.html" title="Help Center">Help</a>' +
@@ -3663,10 +3664,9 @@
 
     const style = document.createElement("style");
     style.textContent =
-      ".rgw-side-dock{position:fixed;right:10px;top:50%;transform:translateY(-50%);z-index:9997;display:flex;flex-direction:column;gap:8px}" +
-      ".rgw-side-dock a{writing-mode:vertical-rl;text-orientation:mixed;padding:8px 6px;border-radius:10px;border:1px solid rgba(155,221,255,.42);background:rgba(13,38,60,.92);color:#dff7ff;text-decoration:none;font:800 11px Trebuchet MS,sans-serif;letter-spacing:.04em}" +
-      ".rgw-side-dock a:hover{filter:brightness(1.08)}" +
-      "@media (max-width: 860px){.rgw-side-dock{display:none}}";
+      ".rgw-side-dock{position:static;box-sizing:border-box;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:fit-content;max-width:calc(100% - 24px);margin:12px auto}" +
+      ".rgw-side-dock a{padding:8px 12px;border-radius:10px;border:1px solid rgba(155,221,255,.42);background:rgba(13,38,60,.92);color:#dff7ff;text-decoration:none;font:800 11px Trebuchet MS,sans-serif;letter-spacing:.04em}" +
+      ".rgw-side-dock a:hover{filter:brightness(1.08)}";
     document.head.appendChild(style);
     document.body.appendChild(dock);
   }

@@ -20,6 +20,8 @@ The player and music controls appear after the page content instead of
 covering it. Ocean Rescue, Sky Hop, Minecraft Parkour, Minecraft Skyblock,
 Mine Crafter Survival and Stealth Heist scale their playfields to the available
 width; keyboard-based games still need a keyboard.
+The numbered page links and quick links also appear after the content, wrap on
+small screens, and no longer float over controls.
 
 ## Account and email limitations
 
@@ -30,7 +32,8 @@ recovery links return to the site and are handled on the Account page. Online
 accounts do not currently synchronize game profiles or grant owner/admin
 permissions in the local game. The Account page's online owner tool lists up to
 100 Identity users via a Netlify Function that checks the Owner role server-side.
-The online staff panel checks Identity roles on the server: Owner, Admin and
+The online staff panel on the Account page explains when sign-in is required,
+and shows controls for the signed-in online role. It checks Identity roles on the server: Owner, Admin and
 Moderator can view up to 100 registered accounts and review staff requests; only Owner and
 Admin receive email addresses. Helper and Judge can submit requests for staff
 review but cannot view the user list or other requests. Requests are stored in
