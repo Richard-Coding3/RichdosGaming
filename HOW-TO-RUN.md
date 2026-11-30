@@ -30,6 +30,14 @@ recovery links return to the site and are handled on the Account page. Online
 accounts do not currently synchronize game profiles or grant owner/admin
 permissions in the local game. The Account page's online owner tool lists up to
 100 Identity users via a Netlify Function that checks the Owner role server-side.
+The online staff panel checks Identity roles on the server: Owner, Admin and
+Moderator can view up to 100 registered accounts and review staff requests; only Owner and
+Admin receive email addresses. Helper and Judge can submit requests for staff
+review but cannot view the user list or other requests. Requests are stored in
+Netlify Blobs, not emailed; reviewers must open the panel. Do not include
+passwords or sensitive details. The newest 100 requests are displayed.
+Assign roles in the Netlify Identity dashboard. Role changes take effect on the
+target's next login or token refresh.
 Existing local owner operations remain disabled until separately implemented and
 authorized on the server. Identity and this function are not available on the
 LAN server or GitHub Pages without a Netlify backend.

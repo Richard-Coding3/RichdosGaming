@@ -46,7 +46,69 @@ function showUser(user) {
   document.getElementById('onlineAuthUser').textContent = user
     ? 'Online account: ' + (user.email || 'signed in')
     : 'No online account signed in.';
+  const roles = (user?.roles || []).map(role => String(role).toLowerCase());
+  const priority = ['owner', 'admin', 'moderator', 'helper', 'judge'];
+  const role = priority.find(value => roles.includes(value));
+  document.getElementById('onlineRole').textContent = user ? (role || 'player') : 'Signed out';
+  document.getElementById('onlineRole').dataset.role = role || 'player';
+  document.getElementById('onlineStaffPanel').hidden = !role;
+  document.getElementById('staffUsersPanel').hidden = !roles.some(value => ['owner', 'admin', 'moderator'].includes(value));
+  document.getElementById('staffLoadRequests').hidden = !roles.some(value => ['owner', 'admin', 'moderator'].includes(value));
+  document.getElementById('staffUsersList').replaceChildren();
+  document.getElementById('staffRequestList').replaceChildren();
+  document.getElementById('staffUsersStatus').textContent = '';
+  document.getElementById('staffRequestStatus').textContent = '';
 }
+
+async function staffAction(button, statusId, action) {
+  const result = document.getElementById(statusId);
+  button.disabled = true;
+  try { await action(result); }
+  catch (error) {
+    console.error('Staff action failed:', error);
+    result.textContent = error instanceof Error ? error.message : 'Staff action failed.';
+  } finally { button.disabled = false; }
+}
+
+async function staffFetch(path, options) {
+  const response = await fetch(path, { credentials: 'same-origin', cache: 'no-store', ...options });
+  if (!response.ok) throw new Error(await response.text() || 'Staff request failed.');
+  return response.json();
+}
+
+document.getElementById('staffLoadUsers').addEventListener('click', event => staffAction(event.currentTarget, 'staffUsersStatus', async status => {
+  const data = await staffFetch('/.netlify/functions/staff-users');
+  const list = document.getElementById('staffUsersList');
+  list.replaceChildren();
+  data.users.forEach(user => {
+    const item = document.createElement('li');
+    item.textContent = user.name + (user.email ? ' (' + user.email + ')' : '') + ' — ' + (user.roles.join(', ') || 'Player');
+    list.appendChild(item);
+  });
+  status.textContent = 'Showing up to the first ' + data.limit + ' registered accounts; presence is not tracked.';
+}));
+
+document.getElementById('staffSubmitRequest').addEventListener('click', event => staffAction(event.currentTarget, 'staffRequestStatus', async status => {
+  const field = document.getElementById('staffRequestMessage');
+  await staffFetch('/.netlify/functions/staff-requests', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: field.value })
+  });
+  field.value = '';
+  status.textContent = 'Request saved for staff review.';
+}));
+
+document.getElementById('staffLoadRequests').addEventListener('click', event => staffAction(event.currentTarget, 'staffRequestStatus', async status => {
+  const data = await staffFetch('/.netlify/functions/staff-requests');
+  const list = document.getElementById('staffRequestList');
+  list.replaceChildren();
+  data.requests.forEach(request => {
+    const item = document.createElement('li');
+    item.textContent = request.createdAt + ' — ' + request.authorName + ': ' + request.message;
+    list.appendChild(item);
+  });
+  status.textContent = data.requests.length ? 'Showing up to ' + data.limit + ' requests.' : 'No requests found.';
+}));
 
 function message(text) {
   status.textContent = text;

@@ -35,8 +35,9 @@
 
     <section class="about">
       <h2>Online account (Netlify Identity)</h2>
-      <p>Online sign-in is separate from the local game profile below. It does not yet grant owner or admin controls.</p>
+      <p>Online sign-in and staff permissions are separate from the local game profile below.</p>
       <p id="onlineAuthUser">Checking online account...</p>
+      <p>Online role: <span id="onlineRole" class="profile-role">Signed out</span></p>
       <div class="glass-strip">
         <input id="onlineEmail" class="input" type="email" placeholder="Online account email" autocomplete="email" />
         <input id="onlinePassword" class="input" type="password" placeholder="Online account password" autocomplete="current-password" />
@@ -53,6 +54,25 @@
         </div>
       </div>
       <p id="onlineAuthStatus" class="status-line" role="status"></p>
+    </section>
+
+    <section class="about" id="onlineStaffPanel" hidden>
+      <h2>Online staff panel</h2>
+      <p>Online roles are checked by the server. Local game roles are separate. Requests are stored for higher-ranking staff; avoid passwords or sensitive information.</p>
+      <div id="staffUsersPanel" hidden>
+        <button id="staffLoadUsers" class="btn" type="button">View registered accounts</button>
+        <p id="staffUsersStatus" role="status"></p>
+        <ul id="staffUsersList"></ul>
+      </div>
+      <div id="staffRequestsPanel">
+        <label for="staffRequestMessage">Request for staff review</label>
+        <textarea id="staffRequestMessage" class="input" maxlength="1500" rows="3"></textarea>
+        <button id="staffSubmitRequest" class="btn" type="button">Submit request</button>
+        <button id="staffLoadRequests" class="btn" type="button" hidden>Review requests</button>
+        <p id="staffRequestStatus" role="status"></p>
+        <ul id="staffRequestList"></ul>
+      </div>
+      <p>Role changes currently require the Netlify Identity dashboard.</p>
     </section>
 
     <section class="about">
@@ -768,6 +788,8 @@
       document.getElementById('profileHeroAvatar').textContent = RGW.getProfilePicIcon(user ? user.profilePic : '');
       document.getElementById('profileHeroName').textContent = username || 'Player';
       document.getElementById('profileHeroRole').textContent = RGW.getRoleLabel(user ? user.role : 'player');
+      document.getElementById('profileHeroRole').dataset.role = String(user ? user.role : 'player').toLowerCase();
+      document.getElementById('role').dataset.role = String(user ? user.role : 'player').toLowerCase();
       document.getElementById('profileHeroMeta').textContent = RGW.getPlayerTitles(username).join(' | ');
 
       const toNext = 100;
