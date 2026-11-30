@@ -1178,6 +1178,12 @@
     document.getElementById("onlineRole").dataset.role = role || "player";
     document.getElementById("profileOnlineRole").textContent = document.getElementById("onlineRole").textContent;
     document.getElementById("profileOnlineRole").dataset.role = role || "player";
+    const avatar = document.getElementById("profileHeroAvatar");
+    const onlineOwner = roles.includes("owner");
+    avatar.dataset.onlineOwner = String(onlineOwner);
+    avatar.textContent = onlineOwner ? "\u{1F451}" : avatar.dataset.localAvatar || "\u{1F642}";
+    avatar.setAttribute("aria-label", onlineOwner ? "Online Owner crown avatar" : "Local game profile avatar");
+    document.getElementById("profileAvatarSource").textContent = onlineOwner ? "Avatar: online Owner crown (your local game profile is separate)" : "Avatar: local game profile";
     document.getElementById("onlineStaffTitle").textContent = role ? document.getElementById("onlineRole").textContent + " online staff panel" : "Online staff panel";
     document.getElementById("onlineStaffAccess").textContent = role ? "Signed in with the " + document.getElementById("onlineRole").textContent + " online role." : user ? "This online account has no staff role. Roles are assigned in Netlify Identity." : secureOrigin ? "Sign in to your online staff account above to open your panel." : "Online staff panels require the HTTPS Netlify site; they are not available on a local or LAN page.";
     document.getElementById("onlineStaffControls").hidden = !role;

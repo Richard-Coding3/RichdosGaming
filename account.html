@@ -127,11 +127,12 @@
     <section class="about">
       <h2>Profile Avatar</h2>
       <div class="profile-hero">
-        <div id="profileHeroAvatar" class="profile-hero-avatar">🙂</div>
+        <div id="profileHeroAvatar" class="profile-hero-avatar" aria-label="Local game profile avatar">🙂</div>
         <div class="profile-hero-meta">
           <h3 id="profileHeroName">Player</h3>
           <span>Local game role: </span><span id="profileHeroRole" class="profile-role">Player</span>
           <div>Online account role: <span id="profileOnlineRole" class="profile-role">Checking...</span></div>
+          <p id="profileAvatarSource">Avatar: local game profile</p>
           <p>These are separate accounts. <a href="#onlineAccount">Check online sign-in</a>.</p>
           <p id="profileHeroMeta">Role and titles will show here.</p>
         </div>
@@ -790,7 +791,9 @@
       document.getElementById('credits').textContent = `${fmt(credits)} ${t('credits')}`;
       document.getElementById('tokens').textContent = `${fmt(tokens)} tokens`;
       document.getElementById('gameKeys').textContent = `${fmt(keys)} keys`;
-      document.getElementById('profileHeroAvatar').textContent = RGW.getProfilePicIcon(user ? user.profilePic : '');
+      const avatar = document.getElementById('profileHeroAvatar');
+      avatar.dataset.localAvatar = RGW.getProfilePicIcon(user ? user.profilePic : '');
+      if (avatar.dataset.onlineOwner !== 'true') avatar.textContent = avatar.dataset.localAvatar;
       document.getElementById('profileHeroName').textContent = username || 'Player';
       document.getElementById('profileHeroRole').textContent = RGW.getRoleLabel(user ? user.role : 'player');
       document.getElementById('profileHeroRole').dataset.role = String(user ? user.role : 'player').toLowerCase();

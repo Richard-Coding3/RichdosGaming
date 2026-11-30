@@ -55,6 +55,14 @@ function showUser(user) {
   document.getElementById('onlineRole').dataset.role = role || 'player';
   document.getElementById('profileOnlineRole').textContent = document.getElementById('onlineRole').textContent;
   document.getElementById('profileOnlineRole').dataset.role = role || 'player';
+  const avatar = document.getElementById('profileHeroAvatar');
+  const onlineOwner = roles.includes('owner');
+  avatar.dataset.onlineOwner = String(onlineOwner);
+  avatar.textContent = onlineOwner ? '👑' : (avatar.dataset.localAvatar || '🙂');
+  avatar.setAttribute('aria-label', onlineOwner ? 'Online Owner crown avatar' : 'Local game profile avatar');
+  document.getElementById('profileAvatarSource').textContent = onlineOwner
+    ? 'Avatar: online Owner crown (your local game profile is separate)'
+    : 'Avatar: local game profile';
   document.getElementById('onlineStaffTitle').textContent = role
     ? document.getElementById('onlineRole').textContent + ' online staff panel'
     : 'Online staff panel';

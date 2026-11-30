@@ -44,6 +44,10 @@ target's next login or token refresh.
 The leaderboard includes all game roles and shows shiny game-role badges. These
 roles come from local or LAN profiles and are not verified Identity roles. Online
 Identity accounts are not linked to game profiles or leaderboard entries.
+When an online Owner is signed in, the Account page shows the Owner crown in
+the profile preview. This is only an online account display; it does not change
+the local game avatar or grant game privileges. Signing out restores the local
+avatar in the preview.
 Existing local owner operations remain disabled until separately implemented and
 authorized on the server. Identity and this function are not available on the
 LAN server or GitHub Pages without a Netlify backend.
