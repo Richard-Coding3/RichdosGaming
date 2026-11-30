@@ -28,9 +28,11 @@ online account form. It supports email sign-in, signup (when enabled),
 invitations, and password recovery through Netlify Identity. Confirmation and
 recovery links return to the site and are handled on the Account page. Online
 accounts do not currently synchronize game profiles or grant owner/admin
-permissions. Owner operations remain disabled until separately implemented and
-authorized on the server. Identity is not available on the LAN server or
-GitHub Pages without an Identity backend.
+permissions in the local game. The Account page's online owner tool lists up to
+100 Identity users via a Netlify Function that checks the Owner role server-side.
+Existing local owner operations remain disabled until separately implemented and
+authorized on the server. Identity and this function are not available on the
+LAN server or GitHub Pages without a Netlify backend.
 
 The current profile and email-label controls are local conveniences, not secure
 online authentication or Google sign-in. Email addresses are not verified and
